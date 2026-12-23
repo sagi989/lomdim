@@ -27,7 +27,7 @@ input,select{min-height:48px;font:17px Rubik,Arial,sans-serif;border:2px solid c
 #wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 6px;text-align:center;font-size:14px}#wk i{display:grid;place-items:center;font-style:normal;height:34px;border-radius:10px;background:color-mix(in srgb,var(--ink) 12%,transparent);margin-top:2px;font-weight:700}#wk .y{background:#1d7a55;color:#fff}#wk .n{outline:2px solid var(--ink)}
 #rank{text-align:center}#lad{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0;font-size:14px;line-height:1.2}#lad svg{width:100%;max-width:54px;display:block;margin:0 auto 4px}#lad span{padding:6px 2px;border-radius:12px}#lad .off svg{opacity:.3}#lad .now{background:#f4b63c;color:#1b2338;font-weight:700}
 #map{position:relative;background:var(--land);border-radius:18px;margin-top:16px;overflow:hidden}#map>h2{padding:16px 16px 0;position:relative}
-#road{position:relative}#road>svg.rd{position:absolute;inset:0;width:100%;height:100%}
+#road{position:relative;margin-top:34px}#road>svg.rd{position:absolute;inset:0;width:100%;height:100%}
 .st{position:relative;height:118px}.st>button,.st>div{position:absolute;top:50%;translate:0 -50%}
 .st .c{width:72px;height:72px;border-radius:50%;background:var(--card);padding:6px;box-shadow:0 5px 0 #0003}.st .c svg{width:100%;display:block}.st .c.done{background:#f4b63c}.st .t{width:min(62%,330px);display:grid;gap:4px;font-size:15px;line-height:1.3;background:var(--card);border-radius:14px;padding:8px 12px}.st b{font-size:17px}
 .st .c{inset-inline-start:calc(16% - 36px)}.st .t{inset-inline-start:calc(16% + 48px)}.st:nth-child(even) .c{inset-inline-start:calc(84% - 36px)}.st:nth-child(even) .t{inset-inline-start:auto;inset-inline-end:calc(16% + 48px)}
@@ -114,7 +114,9 @@ const ri=c=>RK.filter(x=>c>=x[2]).length-1,ic=x=>x[1]?svg(x[1],1):cup();
 const GOOD=['יפה מאוד!','מצוין!','כל הכבוד!','איזה מהלך!','חשבת נכון!','בדיוק כך!'],LATE=['לא ויתרת, והצלחת!','ההתמדה עובדת!','יפה שניסית שוב!'],TRY=['טעות היא דרך ללמוד.','גם אלופים טועים. תסתכל שוב.','קח רגע לחשוב, אין לחץ.'];
 const any=a=>a[Math.random()*a.length|0],shuf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 let run=0,miss=0,mk0='',D={};try{D=JSON.parse(localStorage.mendiChess||'{}')||{}}catch{}
-const save=()=>{try{localStorage.mendiChess=JSON.stringify(D)}catch{}};
+/* The code also has a key of its own: an old tab left open rewrites mendiChess without it */
+try{if(!D.code&&localStorage.mendiCode)D.code=localStorage.mendiCode}catch{}
+const save=()=>{try{localStorage.mendiChess=JSON.stringify(D);if(D.code)localStorage.mendiCode=D.code;else localStorage.removeItem('mendiCode')}catch{}};
 const id=(a,b)=>a+'-'+b,cnt=a=>L[a].p.filter((_,b)=>D[id(a,b)]).length,full=a=>cnt(a)===L[a].p.length,tot=()=>L.reduce((s,_,a)=>s+cnt(a),0);
 /* Local day number. Reviews are stored as day*100+box, so the newest entry is also the largest. */
 const today=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)},GAP=[2,5,12];
@@ -311,6 +313,7 @@ $('nf').onsubmit=e=>{e.preventDefault();D.name=$('nm').value.trim();save();home(
 $('cn').onclick=()=>{$('nm').value=D.name||'';$('nf').hidden=false;$('nm').focus()};
 $('rs').onclick=()=>$('rsy').hidden=!$('rsy').hidden;$('rsy').onclick=()=>{wipe();D.g=(D.g||0)+1;run=0;save();soon();home()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('online',sync);
+addEventListener('storage',e=>{if(e.key!=='mendiChess'||!e.newValue)return;try{const n=JSON.parse(e.newValue);merge({g:n.g,s:n,m:n.m,t:n.t,k:n.k,r:n.r});D.code=D.code||n.code;D.name=D.name||n.name;if(!$('home').hidden)home(1)}catch{}});
 $('row').innerHTML='rnqkbp'.split('').map(t=>`<div>${svg(t,1)}</div>`).join('');
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 home();
