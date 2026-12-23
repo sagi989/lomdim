@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>השחמט שלי</title>
+<meta name="description" content="לומדים שחמט צעד אחר צעד: 8 שיעורים ו-86 תרגילים, מהמהלך הראשון ועד מט בשניים.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffd23f">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="השחמט שלי">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#16213d);--ink:light-dark(#1b2338,#fff3cf);--card:light-dark(#fffaf0,#223156);--lt:#fff3d6;--dk:#4a86dc;--red:#d8392b;--btn:light-dark(#1b2338,#ffd23f);--btnt:light-dark(#fff,#16213d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Secular One",Rubik,Arial,sans-serif;font-weight:400;line-height:1.1;margin:0}
+p{margin:0}
+main{max-width:1000px;margin:auto;padding:20px 16px 48px}
+button{font:500 17px Rubik,Arial,sans-serif;color:inherit;min-height:48px;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation}
+.b{background:var(--btn);color:var(--btnt);padding:10px 22px}.g{background:var(--card);padding:10px 18px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+.hero{text-align:center}.hero h1{font-size:clamp(38px,9vw,52px)}
+.row{display:grid;grid-template-columns:repeat(6,1fr);direction:ltr;margin:18px 0;border-radius:18px;overflow:hidden}
+.row div{background:var(--dk);aspect-ratio:3/4;display:flex;align-items:end}.row div:nth-child(odd){background:var(--lt)}.row svg{width:100%}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:24px}
+#list button{background:var(--card);padding:14px 16px;text-align:start;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}
+#list svg{width:52px}#list b{display:block;font-size:19px}#list small{font-size:15px}
+.bar{height:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 18%,transparent);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+#rank{background:var(--card);border-radius:18px;padding:16px;margin-top:20px;text-align:center}#rank h2{font-size:26px}
+#lad{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0;font-size:14px;line-height:1.2}#lad svg{width:100%;max-width:54px;display:block;margin:0 auto 4px}#lad span{padding:6px 2px;border-radius:12px}#lad .off svg{opacity:.3}#lad .now{background:#f4b63c;color:#1b2338;font-weight:700}
+#up{position:fixed;inset:0;z-index:5;background:#d8392b;color:#fff;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}#up svg{width:min(48vw,220px);animation:pop .5s}#up h2{font-size:clamp(34px,9vw,52px)}#up p{font-size:20px;max-width:24em}#up button{background:#fff;color:#1b2338;padding:10px 32px}@keyframes pop{from{transform:scale(.3)}}
+#nf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border-radius:18px;padding:16px;margin-top:20px}#nf label{font-weight:500}#nf input{flex:1 1 140px;min-height:48px;font:17px Rubik,Arial,sans-serif;border:2px solid currentColor;border-radius:12px;padding:0 12px;background:transparent;color:inherit}
+#foot{margin-top:28px;font-size:15px}#foot div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+</style>
+<section id="home"><div class="hero"><h1 id="h1">השחמט שלי</h1><div class="row" id="row" aria-hidden="true"></div>
+<p id="stat"></p><p style="margin-top:12px"><button class="b" id="go"></button></p></div>
+<div id="rank"><h2 id="rn"></h2><div id="lad"></div><p id="rx"></p></div>
+<form id="nf"><label for="nm">איך קוראים לך?</label><input id="nm" maxlength="20" autocomplete="off"><button class="b">שמירה</button></form>
+<div id="list"></div>
+<div id="foot"><p>השם וההתקדמות נשמרים רק במכשיר הזה.</p><div><button class="g" id="cn" hidden>שינוי השם</button><button class="g" id="rs">איפוס ההתקדמות</button><button class="b" id="rsy" hidden>כן, למחוק הכול</button></div></div></section>
+<style>
+#play{display:grid;gap:14px;max-width:560px;margin:auto}
+.top{display:flex;align-items:center;gap:12px}.top h2{font-size:23px;flex:1}.top button{flex:none}
+#dots{display:flex;gap:5px}#dots button{flex:1;min-height:0;height:26px;padding:0;background:none}#dots button::before{content:"";display:block;height:9px;border-radius:9px;background:var(--card)}#dots .d1::before{background:var(--dk)}#dots .d2::before{background:var(--red)}#dots [aria-current]::before{box-shadow:0 0 0 3px var(--ink)}
+#ask{font-size:19px;font-weight:500}
+#bd{direction:ltr;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:12px;overflow:hidden;position:relative;border:5px solid #1b2338;background:#1b2338;user-select:none;-webkit-user-select:none}
+#bd button{min-height:0;border-radius:0;padding:0;position:relative;background:var(--lt);aspect-ratio:1;overflow:hidden}#bd .k{background:var(--dk)}
+#bd button:focus-visible{outline-offset:-4px}
+#bd svg.pc{width:100%;height:100%;display:block;position:relative}
+#bd .sel{box-shadow:inset 0 0 0 5px var(--red)}#bd .last{background:#f4b63c}#bd .hint{box-shadow:inset 0 0 0 6px #1d9a6c}
+#bd .to::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#1b2338aa}#bd .to:has(svg)::after{inset:5%;background:none;border:4px solid #1b2338aa}
+#bd .hot::before{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(20px,6vw,36px)/1 Arial;color:#fff;background:var(--red)}
+#bd .tgt{background:#f08a7e}
+#arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#msg{background:var(--card);border-radius:14px;padding:14px 16px;min-height:76px}#msg.ok{background:#1d7a55;color:#fff}#msg.no{background:#b52c20;color:#fff}
+.act{display:flex;flex-wrap:wrap;gap:10px}.act button{flex:1 1 auto}
+#pcs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#pcs button{background:var(--card);padding:4px;font-size:14px}#pcs svg{width:100%;max-width:56px;display:block;margin:auto}#pcs [aria-pressed=true]{box-shadow:0 0 0 3px var(--red)}
+</style>
+<section id="play" hidden><div class="top"><h2 id="ttl"></h2><button class="g" id="back">לכל השיעורים</button></div>
+<div id="dots"></div><p id="ask"></p><div id="pcs"></div><div id="bd"></div><div id="msg" role="status"></div><div class="act" id="act"></div></section>
+<div id="up" role="dialog" aria-modal="true" aria-labelledby="un" hidden><span id="us"></span><h2 id="un"></h2><p id="ux"></p><button id="uo">ממשיכים</button></div>
+</main>
+<script src="chess.js"></script>
+<script>{
+const PZ=[[{"f":"k7/8/p7/8/8/6Q1/PnP5/1K6 w - - 0 1","m":["b1b2"]},{"f":"1R6/3b3k/8/8/1n6/8/5PPP/6K1 w - - 0 1","m":["b8b4"]},{"f":"8/R1B3pk/8/8/8/8/1PP4q/2K5 w - - 0 1","m":["c7h2"]},{"f":"6k1/3n1p1p/3R4/8/8/8/1PPP4/2K5 w - - 0 1","m":["d6d7"]},{"f":"7k/8/8/4n1r1/4Q3/N7/5PPP/6K1 w - - 0 1","m":["e4e5"]},{"f":"7k/4R3/1Q4R1/n7/8/8/PPP5/1K6 w - - 0 1","m":["b6a5"]},{"f":"3r2n1/3N2kp/8/4N3/8/1B6/P7/1K6 w - - 0 1","m":["b3g8"]},{"f":"2k5/8/8/1Q2N3/6r1/8/R4PPP/6K1 w - - 0 1","m":["e5g4"]},{"f":"k2N4/1p6/8/8/7B/8/5PPP/3Q2K1 w - - 0 1","m":["d8b7"]},{"f":"5k2/4ppp1/8/8/6r1/8/2P5/nK5Q w - - 0 1","m":["b1a1"]}],[{"f":"7k/5Npp/7B/5b2/3q4/4R3/5PPP/6K1 b - - 1 1","a":0,"e":"h8g8"},{"f":"4Q3/6kp/7B/5q2/4n1N1/8/1P1P4/2K5 b - - 1 1","a":1},{"f":"6kr/5p1p/4N3/8/6Q1/8/1PPP4/2K5 b - - 1 1","a":1},{"f":"n4R1k/6pp/8/8/8/2b5/5PPP/6K1 b - - 1 1","a":1},{"f":"k1Q5/pp6/8/8/1b6/8/6PP/7K b - - 1 1","a":1},{"f":"2k2Q2/1ppp3r/8/5n2/8/8/1RRr3P/7K b - - 1 1","a":1},{"f":"k3Q3/pp6/8/8/4B2q/8/5PPP/6K1 b - - 1 1","a":0,"e":"h4d8"},{"f":"1R4k1/6pp/8/2R5/8/8/1PPP4/2K5 b - - 1 1","a":0,"e":"g8f7"},{"f":"1R5k/Q5pp/8/8/5b2/8/4RPP1/6K1 b - - 1 1","a":0,"e":"f4b8"},{"f":"k7/pQ6/8/8/8/3R4/5PPn/6K1 b - - 0 1","a":0,"e":"a8b7"},{"f":"k7/p7/8/1R1B3r/5R2/8/4n1PP/7K b - - 0 1","a":0,"e":"h5d5"},{"f":"2R4k/6pp/8/4n3/8/8/6PP/7K b - - 1 1","a":1}],[{"f":"6k1/1Q4pp/4N3/8/8/8/6P1/6K1 w - - 0 1","m":["b7g7"]},{"f":"8/6pk/5Q2/7q/3B4/8/1P1P4/2K5 w - - 0 1","m":["f6g7"]},{"f":"6k1/R6p/2R3p1/3b4/8/8/6P1/7K w - - 0 1","m":["c6c8"]},{"f":"6q1/4RBpk/8/8/8/Q7/5P2/6K1 w - - 0 1","m":["a3h3"]},{"f":"7k/6p1/8/8/8/3R4/B4PPP/4b1K1 w - - 0 1","m":["d3h3"]},{"f":"7k/5Rnp/6p1/8/8/8/5PP1/6Kb w - - 0 1","m":["f7f8"]},{"f":"2k5/1q1p4/2pQ4/8/8/8/PPP3R1/1K6 w - - 0 1","m":["g2g8"]},{"f":"4N2k/7p/6p1/3R4/8/4q3/5RPP/7K w - - 0 1","m":["f2f8"]},{"f":"6k1/2b2pp1/8/8/2RB4/6Q1/6PP/7K w - - 0 1","m":["g3g7"]},{"f":"k7/pn6/1pR4B/8/8/8/PPP5/1K6 w - - 0 1","m":["c6c8"]},{"f":"5Rb1/6pk/8/8/1r6/8/PP2Q3/BK6 w - - 0 1","m":["e2h5"]},{"f":"R5N1/6kp/1Q3p2/r7/8/8/3r1P2/6K1 w - - 0 1","m":["b6f6"]}],[{"f":"6k1/6pp/8/8/1Rn2R2/8/1PPP4/2K5 w - - 0 1","m":["b4b8"]},{"f":"2k5/1ppp4/8/6Qr/8/8/1P1P4/n1K5 w - - 0 1","m":["g5g8"]},{"f":"3r3k/r1Q3pp/8/6R1/8/8/5PP1/6K1 w - - 0 1","m":["c7d8"]},{"f":"4k3/3ppp2/8/6n1/8/1N3Q2/P1P5/1K6 w - - 0 1","m":["f3a8"]},{"f":"7k/6pp/5R2/B7/2N5/r7/6PP/7K w - - 0 1","m":["f6f8"]},{"f":"k7/pp6/B7/8/1N6/n5R1/5PP1/6K1 w - - 0 1","m":["g3g8"]},{"f":"3n2k1/5ppp/6N1/8/4Q3/8/B5PP/7K w - - 0 1","m":["e4e8"]},{"f":"2k5/1pp5/R4n2/1B6/5q2/8/P1P4R/1K6 w - - 0 1","m":["a6a8"]},{"f":"5k2/4ppp1/4R3/8/2R5/8/5PPP/3B1nK1 w - - 0 1","m":["c4c8"]},{"f":"4k3/1r1ppp2/r3N3/8/3Q1n2/8/PPP5/1K6 w - - 0 1","m":["d4h8"]}],[{"f":"k7/p7/1Q6/7B/8/8/PPP5/1K6 w - - 0 1","m":["h5f3"]},{"f":"4k3/1N1p4/7Q/6B1/b7/8/6PP/7K w - - 0 1","m":["b7d6"]},{"f":"7k/7p/8/2n5/1B6/8/PPP5/1Kb3R1 w - - 0 1","m":["b4c3"]},{"f":"2Q2B1k/6pp/8/8/4q3/8/5PPP/6K1 w - - 0 1","m":["f8e7"]},{"f":"Q1N3k1/5ppp/8/8/8/1B2r3/2P5/2K5 w - - 0 1","m":["c8e7"]},{"f":"6k1/5ppp/6N1/n4N2/8/8/2PP4/2K4B w - - 0 1","m":["f5e7"]},{"f":"rR6/5pkp/R7/8/8/4N3/5PPP/6K1 w - - 0 1","m":["e3f5"]},{"f":"4kn2/4pp2/8/1N6/3Q4/8/5PPP/6Kb w - - 0 1","m":["b5c7"]},{"f":"k7/p2B4/6n1/8/4R3/1R6/1PPPq3/2K5 w - - 0 1","m":["d7c6"]},{"f":"k7/p5N1/Np6/8/8/5q2/1PPP2B1/2K5 w - - 0 1","m":["g2f3"]},{"f":"1k1N2R1/pp6/2p5/6n1/1R6/1r6/6PP/6K1 w - - 0 1","m":["d8e6"]},{"f":"7k/7p/1R1Bb1pN/8/8/6n1/PPP5/1K6 w - - 0 1","m":["d6e5"]}],[{"f":"Q5qk/6p1/8/8/8/5R2/1R5P/7K w - - 0 1","m":["f3h3"]},{"f":"kr5R/4Q3/8/8/B5r1/8/1PP5/1K6 w - - 0 1","m":["a4c6"]},{"f":"4k3/3pbp2/6R1/8/4Q3/8/5PP1/6K1 w - - 0 1","m":["g6g8"]},{"f":"5k2/4pn2/8/5R2/8/6bQ/PPP5/1K6 w - - 0 1","m":["h3h8"]},{"f":"3R1nk1/5p1p/8/8/4Q2R/8/6PP/7K w - - 0 1","m":["e4h7"]},{"f":"k7/pr6/q7/6N1/5R2/8/5P1P/6KB w - - 0 1","m":["f4f8"]},{"f":"1bk5/2ppB3/1p6/qN6/8/2Q5/7P/6K1 w - - 0 1","m":["b5d6"]},{"f":"1k6/ppr5/6N1/8/5B2/3R4/rPPP4/2K5 w - - 0 1","m":["d3d8"]},{"f":"6k1/5pnp/4N1Rq/R7/8/8/5PPP/6K1 w - - 0 1","m":["a5a8"]},{"f":"Q5rk/rn5p/N2B4/8/8/8/1PPP4/2K5 w - - 0 1","m":["d6e5"]}],[{"f":"k7/1pR5/n7/8/8/Q4R2/2PP4/2K5 w - - 0 1","m":["a3a6","b7a6","f3f8"]},{"f":"1q5k/6pp/8/8/3R4/5R2/6PP/3Q3K w - - 0 1","m":["d4d8","b8d8","d1d8"]},{"f":"1q3k2/4ppp1/8/8/8/3R4/PP6/1K1R4 w - - 0 1","m":["d3d8","b8d8","d1d8"]},{"f":"k7/pp2b3/8/8/N7/1n6/4Q1PP/5R1K w - - 0 1","m":["f1f8","e7f8","e2e8"]},{"f":"1r5k/6pp/8/6r1/8/N7/1PPP1Q2/2K2R2 w - - 0 1","m":["f2f8","b8f8","f1f8"]},{"f":"6k1/2n2ppp/8/4R2q/8/8/1PPPQ3/2K5 w - - 0 1","m":["e5e8","c7e8","e2e8"]},{"f":"5k2/5pp1/n3p1b1/1R3N2/8/8/1Q4PP/7K w - - 0 1","m":["b5b8","a6b8","b2b8"]},{"f":"1b2k3/R2ppp2/8/8/7R/2q4Q/1PP5/2K5 w - - 0 1","m":["h4h8","c3h8","h3h8"]},{"f":"b5k1/4nppp/8/2RB4/8/8/5PPP/2R3K1 w - - 0 1","m":["c5c8","e7c8","c1c8"]},{"f":"2k5/1ppp3r/7Q/5r2/5R2/8/5PPP/3n2K1 w - - 0 1","m":["h6f8","f5f8","f4f8"]}],[{"f":"4R3/5pk1/3q4/6B1/8/8/1PP3Q1/1K6 w - - 0 1","m":["g5h6","g7h6","e8h8"]},{"f":"7k/3R2qp/8/8/8/7Q/5RPP/7K w - - 0 1","m":["f2f8","g7f8","h3h7"]},{"f":"k1r5/pR6/3R4/1Q6/1r6/8/6PP/7K w - - 0 1","m":["b7a7","a8a7","d6a6"]},{"f":"4R3/1n4pk/8/3QR3/8/8/5PP1/3b2K1 w - - 0 1","m":["e5h5","d1h5","d5h5"]},{"f":"k1N5/pp5q/3B4/8/8/6R1/5PP1/6K1 w - - 0 1","m":["c8b6","a7b6","g3a3"]},{"f":"7k/4N1p1/8/2R1Q3/8/5r1r/6PP/7K w - - 0 1","m":["e5h5","h3h5","c5h5"]},{"f":"6kN/6p1/7p/b6Q/5R2/8/5P1P/6K1 w - - 0 1","m":["f4f8","g8f8","h5f7"]},{"f":"5Q2/7k/2B3p1/R6n/8/2b5/1PPP4/2K5 w - - 0 1","m":["a5h5","g6h5","c6e4"]},{"f":"6k1/Q2N2pp/r7/8/6R1/r7/5P1P/6K1 w - - 0 1","m":["d7f6","a6f6","a7g7"]},{"f":"1Q6/5pkp/6p1/8/3N1R2/8/PPP3r1/1K6 w - - 0 1","m":["d4e6","f7e6","b8f8"]}]];
+const $=i=>document.getElementById(i),F='abcdefgh';
+const S={p:'<circle cx="22.5" cy="14" r="5.5"/><path d="M18 19h9l-1 3c1 5 4 8 5 12H14c1-4 4-7 5-12z"/>',
+r:'<path d="M12 8h5v4h3V8h5v4h3V8h5v9l-3 3v10l3 4H12l3-4V20l-3-3z"/><path d="M15 20h15M15 30h15"/>',
+b:'<circle cx="22.5" cy="6.8" r="2.4"/><path d="M22.5 9c6 5 8 9 8 13 0 3-3 5-4 6l2 6h-12l2-6c-1-1-4-3-4-6 0-4 2-8 8-13z"/><path d="M25.5 15l-4 7M18.5 28h8"/>',
+n:'<path d="M13 34c0-8 8-10 8-16-3 1-5 4-9 4l-3-4c2-4 5-7 8-9l1-5 4 4c9 1 13 8 13 17 0 4-1 7-1 9z"/><path d="M27 12c4 3 5 8 5 14"/><circle class="e" cx="19" cy="13" r="1.4"/>',
+q:'<path d="M8 14l7 8 2-12 5.500 11L28 10l2 12 7-8-5 20H13z"/><path d="M13 29h19"/><circle cx="8" cy="12" r="2.3"/><circle cx="17" cy="8.500" r="2.3"/><circle cx="28" cy="8.500" r="2.3"/><circle cx="37" cy="12" r="2.3"/>',
+k:'<path d="M22.500 5l4 5.500-4 5.500-4-5.500z"/><path d="M13 34L9 20c4-5 10-4 13.500 1 3.500-5 9.500-6 13.500-1l-4 14z"/><path d="M12 29h21M22.500 16v13"/>'};
+const svg=(t,w)=>`<svg class="pc" viewBox="0 0 45 45" aria-hidden="true" fill="${w?'#fff':'#262b3d'}" stroke="${w?'#1b2338':'#f3ead2'}" stroke-width="${w?1.7:1.2}" stroke-linejoin="round" stroke-linecap="round">${S[t].replace('class="e"',`fill="${w?'#1b2338':'#f3ead2'}"`)}<path d="M10 34h25v5H10z"/></svg>`;
+const N={p:'רגלי',r:'צריח',b:'רץ',n:'פרש',q:'מלכה',k:'מלך'},H={p:'הרגלי',r:'הצריח',b:'הרץ',n:'הפרש',q:'המלכה',k:'המלך'};
+const L=[
+{t:'איך הכלים זזים',i:'n',ask:'איזה כלי לבן יכול לאכול כלי שחור? עשה את המהלך.',x:'בחר כלי ונסה להזיז אותו על הלוח. הנקודות מראות לאן הוא יכול ללכת.'},
+{t:'שח או מט?',i:'k',ask:'הלבן נתן שח. האם זה מט?',x:'שח הוא איום על המלך. יש רק שלוש דרכים לצאת ממנו: לברוח, לאכול את הכלי שמאיים, או לחסום בדרך. אם אף אחת מהן לא אפשרית, זה מט והמשחק נגמר. בלוח הזה המלך השחור במט: כל משבצת שמסומנת ב-✕ מאוימת.',d:'6k1/4Qppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',dm:['e7','e8']},
+{t:'מט עם מלכה וצריח',i:'q',ask:'הלבן משחק ונותן מט במהלך אחד.',x:'המלכה צריכה עזרה: כשהיא נצמדת למלך, כלי אחר צריך לשמור עליה, אחרת המלך יאכל אותה. כאן המלך הלבן שומר על המלכה.',d:'6k1/8/6K1/8/8/8/1Q6/8 w - - 0 1',dm:['b2','g7']},
+{t:'מט בשורה האחרונה',i:'r',ask:'מצא מט בשורה האחרונה.',x:'לפעמים הרגלים של המלך סוגרים עליו. צריח או מלכה שמגיעים לשורה האחרונה נותנים מט, אם אין מי שיאכל או יחסום.',d:'6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',dm:['d1','d8']},
+{t:'מט עם פרש ורץ',i:'b',ask:'הפרש או הרץ נותן מט במהלך אחד.',x:'את השח של הפרש אי אפשר לחסום, כי הוא מדלג. כאן המלך תקוע בפינה בין הכלים של עצמו, והפרש נותן מט.',d:'6rk/6pp/8/6N1/8/8/6PP/6K1 w - - 0 1',dm:['g5','f7']},
+{t:'המגן שלא יכול לזוז',i:'p',ask:'יש כלי שחור שנראה כאילו הוא מגן. מצא מט במהלך אחד.',x:'כלי מרותק הוא כלי שאסור לו לזוז, כי אז המלך שלו ייחשף לשח. כאן הרגלי ב-g7 נראה כאילו הוא יכול לאכול את המלכה, אבל הרץ מרתק אותו.',d:'6rk/6p1/7p/8/3B3Q/8/6PP/6K1 w - - 0 1',dm:['h4','h6']},
+{t:'הקרבה ומט בשורה האחרונה',i:'r',ask:'מט בשני מהלכים. המהלך הראשון הוא הקרבה.',x:'לפעמים נותנים כלי חזק בכוונה. השחור אוכל, השומר זז ממקומו, והמהלך הבא הוא מט. בכל תרגיל, שאל: מי שומר על השורה האחרונה?',d:'3r2k1/5ppp/8/8/3Q4/8/5PPP/3R2K1 w - - 0 1',dm:['d4','d8']},
+{t:'אלוף המט בשניים',i:'q',ask:'מט בשני מהלכים. התחל בשח.',x:'כאן צריך לחשוב לפני שנוגעים. מצא מהלך שנותן שח, בדוק מה השחור יכול לענות, ורק אז חפש את המט. גם הקרבה של כלי חזק מותרת.',d:null}];
+L.forEach((l,i)=>l.p=PZ[i]);
+const EX={q:'המלכה הולכת ישר ובאלכסון, כמה משבצות שהיא רוצה.',r:'הצריח הולך ישר: קדימה, אחורה ולצדדים.',b:'הרץ הולך רק באלכסון, ונשאר תמיד על אותו צבע.',n:'הפרש זז שתי משבצות ישר ואחת הצידה, ומדלג מעל כלים.',k:'המלך זז משבצת אחת לכל כיוון. אסור לו להיכנס למשבצת מאוימת.',p:'הרגלי הולך קדימה משבצת אחת. מהשורה הראשונה שלו הוא יכול ללכת שתיים. הוא אוכל רק באלכסון.'};
+const cup=()=>'<svg class="pc" viewBox="0 0 45 45" aria-hidden="true" fill="#f4b63c" stroke="#1b2338" stroke-width="1.7" stroke-linejoin="round"><path fill="none" d="M13 11H7c0 7 3 11 8 11M32 11h6c0 7-3 11-8 11"/><path d="M12 7h21c0 11-3 18-10.500 18S12 18 12 7zM20 25h5v7h-5zM13 32h19v6H13z"/></svg>';
+const RK=[['רגלי','p',0,'כל אלוף מתחיל כאן.'],['פרש','n',8,'אתה כבר יודע לדלג מעל מכשולים.'],['רץ','b',22,'אתה רואה מט במהלך אחד.'],['צריח','r',40,'חזק וישר, כמו צריח בשורה האחרונה.'],['מלך','k',62,'אתה מבין גם מי מגן ומי מרותק.'],['אלוף המט','',86,'פתרת את כל התרגילים באתר. כל הכבוד!']];
+const ri=c=>RK.filter(x=>c>=x[2]).length-1,ic=x=>x[1]?svg(x[1],1):cup();
+const GOOD=['יפה מאוד!','מצוין!','כל הכבוד!','איזה מהלך!','חשבת נכון!','בדיוק כך!'],LATE=['לא ויתרת, והצלחת!','ההתמדה עובדת!','יפה שניסית שוב!'],TRY=['טעות היא דרך ללמוד.','גם אלופים טועים. תסתכל שוב.','קח רגע לחשוב, אין לחץ.'];
+const any=a=>a[Math.random()*a.length|0];let run=0,miss=0,mk0='';
+let D={};try{D=JSON.parse(localStorage.mendiChess||'{}')||{}}catch{}
+const tot=()=>L.reduce((s,_,a)=>s+cnt(a),0);
+const save=()=>{try{localStorage.mendiChess=JSON.stringify(D)}catch{}};
+let l=0,i=-1,g=null,sel=null,step=0,lock=false,slip=false,mk={},arrow=null,ep='n',es='d4',tm=0,hints=0;
+const id=(a,b)=>a+'-'+b,cnt=a=>L[a].p.filter((_,b)=>D[id(a,b)]).length;
+/* attack test on a square map */
+const RAY={r:[[1,0],[-1,0],[0,1],[0,-1]],b:[[1,1],[1,-1],[-1,1],[-1,-1]]};RAY.q=[...RAY.r,...RAY.b];
+const NJ=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const xy=s=>[F.indexOf(s[0]),+s[1]-1],nm=(x,y)=>x>=0&&x<8&&y>=0&&y<8?F[x]+(y+1):null;
+function reach(t,s,at){const[x,y]=xy(s),o=[];if(t==='n'||t==='k'){for(const[a,b]of t==='n'?NJ:RAY.q){const q=nm(x+a,y+b);q&&o.push(q)}return o}
+ for(const[a,b]of RAY[t])for(let n=1;n<8;n++){const q=nm(x+a*n,y+b*n);if(!q)break;o.push(q);if(at(q))break}return o}
+function hits(sq,at){for(const f of F)for(let r=1;r<9;r++){const s=f+r,p=at(s);if(!p||p.color!=='w')continue;
+ if(p.type==='p'){const[x,y]=xy(s);if(nm(x+1,y+1)===sq||nm(x-1,y+1)===sq)return true}else if(reach(p.type,s,at).includes(sq))return true}return false}
+function kingSq(c){for(const f of F)for(let r=1;r<9;r++){const p=g.get(f+r);if(p&&p.type==='k'&&p.color===c)return f+r}}
+function cage(){const k=kingSq('b'),at=s=>s===k?null:g.get(s);mk={};for(const q of reach('k',k,()=>0)){const p=g.get(q);if(!(p&&p.color==='b')&&!(p&&p.color==='w')&&hits(q,at))mk[q]='hot'}}
+function say(t,c=''){$('msg').textContent=t;$('msg').className=c}
+function acts(a){$('act').innerHTML='';a.forEach(([t,f,c])=>{const b=document.createElement('button');b.className=c||'g';b.textContent=t;b.onclick=f;$('act').append(b)})}
+function legal(s){return g.moves({square:s,verbose:true})}
+function draw(){const ex=l===0&&i<0,at=s=>ex?(s===es?{type:ep,color:'w'}:ep==='p'&&EN.includes(s)?{type:'p',color:'b'}:null):g.get(s);
+ const to=ex?exTo():sel?legal(sel).map(m=>m.to):[];
+ const fo=document.activeElement?.dataset?.s;let h='';
+ for(let y=8;y;y--)for(let x=0;x<8;x++){const s=F[x]+y,p=at(s),c=[(x+y)%2?'k':'',s===sel?'sel':'',to.includes(s)?'to':'',mk[s]||''].join(' ');
+ h+=`<button data-s="${s}" class="${c}" aria-label="${s}${p?' '+N[p.type]+(p.color==='w'?' לבן':' שחור'):''}">${p?svg(p.type,p.color==='w'):''}</button>`}
+ if(arrow){const[a,b]=xy(arrow[0]),[c,d]=xy(arrow[1]),X=a+.5,Y=7.5-b,U=c+.5,V=7.5-d,n=Math.hypot(U-X,V-Y),ux=(U-X)/n,uy=(V-Y)/n;
+ h+=`<svg id="arr" viewBox="0 0 8 8"><path d="M${X} ${Y}L${U-ux*.35} ${V-uy*.35}" stroke="#d8392b" stroke-width=".16"/><path d="M${U} ${V}L${U-ux*.45-uy*.24} ${V-uy*.45+ux*.24}L${U-ux*.45+uy*.24} ${V-uy*.45-ux*.24}z" fill="#d8392b"/></svg>`}
+ $('bd').innerHTML=h;if(fo)$('bd').querySelector(`[data-s=${fo}]`)?.focus({preventScroll:true})}
+let EN=['d3','f3'];
+function exTo(){if(ep!=='p')return reach(ep,es,()=>0);const[x,y]=xy(es),o=[];const a=nm(x,y+1);if(a&&!EN.includes(a)){o.push(a);const b=nm(x,y+2);if(y===1&&!EN.includes(b))o.push(b)}for(const d of[-1,1]){const q=nm(x+d,y+1);if(EN.includes(q))o.push(q)}return o}
+function explorer(){$('pcs').innerHTML='rnbqkp'.split('').map(t=>`<button data-t="${t}" aria-pressed="${t===ep}">${svg(t,1)}${N[t]}</button>`).join('');draw();say(EX[ep])}
+function dots(){$('dots').innerHTML=L[l].p.map((_,b)=>`<button data-i="${b}" class="d${D[id(l,b)]||0}" ${b===i?'aria-current="true"':''} aria-label="תרגיל ${b+1}"></button>`).join('')}
+function open(a,b){clearTimeout(tm);l=a;i=b;sel=null;step=0;lock=false;slip=false;hints=0;mk={};arrow=null;const Q=L[l];$('home').hidden=true;$('play').hidden=false;$('ttl').textContent=Q.t;dots();$('pcs').hidden=!(l===0&&i<0);
+ if(i<0){const st=[['לתרגילים',()=>open(l,first(l)),'b']];
+  if(l===0){$('ask').textContent=Q.x;explorer();acts(st);return}
+  $('ask').textContent='לפני שמתחילים';lock=true;g=new Chess(Q.d||Q.p[0].f);say(Q.x);
+  if(Q.dm){g.move({from:Q.dm[0],to:Q.dm[1]});mk[Q.dm[0]]=mk[Q.dm[1]]='last';if(g.in_checkmate()){const z=mk;cage();mk={...mk,...z}}}
+  draw();acts(st);return}
+ const p=Q.p[i];D.at=[l,i];save();g=new Chess(p.f);$('ask').textContent=Q.ask;
+ if(l===1){lock=true;draw();say('בדוק: המלך יכול לברוח? אפשר לאכול? אפשר לחסום?');acts([['מט',()=>yn(1),'b'],['רק שח',()=>yn(0),'b']]);return}
+ draw();say(`תרגיל ${i+1} מתוך ${Q.p.length}. גע בכלי לבן ואז במשבצת שאליה הוא הולך.`);acts([['רמז',hint]])}
+const first=a=>{const k=L[a].p.findIndex((_,b)=>!D[id(a,b)]);return k<0?0:k};
+function win(t){lock=true;sel=null;const was=ri(tot());run=slip?0:run+1;miss=0;
+ t=(slip?any(LATE):any(GOOD))+' '+t+(run>=3&&(run===3||run%5===0)?` ${run} תרגילים ברצף בניסיון הראשון!`:'');D[id(l,i)]=Math.max(D[id(l,i)]||0,slip?1:2);save();dots();say(t,'ok');const c=tot(),now=ri(c);if(now>was)rise(now);else if(RK[now+1]&&RK[now+1][2]-c<=2)say(`${t} עוד ${RK[now+1][2]-c===1?'תרגיל אחד':'שני תרגילים'} לדרגת ${RK[now+1][0]}.`,'ok');
+ const last=i===L[l].p.length-1;acts([[last?'לסיום השיעור':'לתרגיל הבא',()=>last?end():open(l,i+1),'b'],['שוב',()=>open(l,i)]])}
+function rise(k){$('us').innerHTML=ic(RK[k]);$('un').textContent=k===5?'אתה אלוף המט!':`עלית לדרגת ${RK[k][0]}!`;$('ux').textContent=RK[k][3];$('up').hidden=false;$('uo').focus()}
+$('uo').onclick=()=>{$('up').hidden=true;$('act').querySelector('button')?.focus()};
+const cheer=()=>{run=0;const k=l+'-'+i;miss=mk0===k?miss+1:1;mk0=k;return miss>=3?(l===1?'בדוק לאט: לברוח, לאכול, לחסום.':'זה תרגיל קשה. אפשר להיעזר ברמז.'):any(TRY)};
+function end(){const n=L[l].p.length,c=cnt(l),f=L[l].p.filter((_,b)=>D[id(l,b)]===2).length;lock=true;mk={};arrow=null;draw();
+ say(c<n?`פתרת ${c} מתוך ${n}. נשארו עוד כמה תרגילים.`:`סיימת את השיעור! ${f} מתוך ${n} נפתרו בניסיון הראשון ובלי רמז.`,'ok');
+ acts([c<n?['לתרגיל שנשאר',()=>open(l,first(l)),'b']:l<7?['לשיעור הבא',()=>open(l+1,-1),'b']:['לכל השיעורים',home,'b'],...(c<n?[['לכל השיעורים',home]]:[])])}
+function how(m){return m.piece==='k'?(m.captured?'המלך אוכל ובורח':'המלך בורח'):m.captured?`${H[m.piece]} אוכל${'q'===m.piece?'ת':''} את ${H[m.captured]}`:`${H[m.piece]} חוסמ${m.piece==='q'?'ת':''}`.replace(/חוסמ$/,'חוסם')}
+function yn(a){const p=L[1].p[i],ok=a===p.a;if(!ok)slip=true;
+ if(p.a){cage()}else{const m=g.moves({verbose:true})[0];arrow=[m.from,m.to]}
+ draw();const t=p.a?'זה מט. אין לאן לברוח, אי אפשר לאכול ואי אפשר לחסום.':`זה רק שח: ${how(g.moves({verbose:true})[0])}.`;
+ if(ok)win('נכון! '+t);else{say(`לא מדויק. ${t} ${cheer()}`,'no');const last=i===L[1].p.length-1;acts([['ננסה שוב',()=>{open(1,i);slip=true},'b'],['הלאה',()=>last?end():open(1,i+1)]])}}
+function fail(t,back){slip=true;lock=true;draw();say(t+' '+cheer(),'no');acts([['ננסה שוב',()=>{g=new Chess(L[l].p[i].f);step=0;if(back){const m=L[l].p[i].m;mv(m[0]);mv(m[1]);step=1}sel=null;mk={};arrow=null;lock=false;hints=0;draw();say(back?'עכשיו מצא את המט.':'נסה מהלך אחר.');acts([['רמז',hint]])},'b']])}
+const mv=u=>g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:'q'});
+function hint(){slip=true;const m=L[l].p[i].m[step?2:0];hints++;mk={[m.slice(0,2)]:'hint'};if(hints>1)mk[m.slice(2,4)]='hint';sel=null;draw();say(hints>1?'מהמשבצת הירוקה אל המשבצת הירוקה.':'הכלי שצריך לזוז מסומן בירוק. לאן הוא ילך?')}
+function mateIn1(){return g.moves().some(m=>{g.move(m);const r=g.in_checkmate();g.undo();return r})}
+function play(a,b){const P=L[l].p[i],m=g.move({from:a,to:b,promotion:'q'});sel=null;mk={[a]:'last',[b]:'last'};
+ if(l===0){if(m.captured){draw();win(`נכון! ${H[m.piece]} אכל${m.piece==='q'?'ה':''} את ${H[m.captured]}.`)}else fail(`${H[m.piece]} זז${m.piece==='q'?'ה':''} נכון, אבל לא נאכל כלום.`);return}
+ if(g.in_checkmate()){const z=mk;cage();mk={...mk,...z};draw();win('מט! המלך השחור לא יכול לברוח, לאכול או לחסום.');return}
+ if(g.in_stalemate()){fail('פט! המלך לא בשח ואין לשחור מהלך, אז המשחק נגמר בתיקו.',step);return}
+ if(l>5&&!step&&a+b===P.m[0]){lock=true;draw();say('מהלך מצוין! השחור עונה...');acts([]);tm=setTimeout(()=>{const r=mv(P.m[1]);mk={[r.from]:'last',[r.to]:'last'};step=1;lock=false;hints=0;draw();say('עכשיו מצא את המט.');acts([['רמז',hint]])},900);return}
+ if(!g.in_check()){fail(l>5&&!step?'זה לא שח, והשחור יספיק להתגונן. התחל במהלך שמאיים על המלך.':'זה לא שח. חפש מהלך שמאיים על המלך השחור.',step);return}
+ let R=g.moves({verbose:true}),r=R[0];
+ if(l>5&&!step)r=R.find(x=>{g.move(x);const z=mateIn1();g.undo();return!z})||r;
+ arrow=[r.from,r.to];fail(`שח, אבל ${l>5&&!step?'השחור ניצל':'לא מט'}: ${how(r)}.`,step)}
+$('bd').onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;
+ if(l===0&&i<0){if(exTo().includes(s)){es=s;EN=EN.filter(q=>q!==s);if(ep==='p'&&s[1]==='8'){es='e2';EN=['d3','f3'];draw();say('הרגלי הגיע לסוף הלוח! שם הוא הופך לכלי אחר, בדרך כלל למלכה.');return}draw()}return}
+ if(lock)return;const p=g.get(s);
+ if(sel&&sel!==s&&legal(sel).some(m=>m.to===s))return play(sel,s);
+ if(p&&p.color==='w'){sel=sel===s?null:s;if(sel&&!legal(s).length)say(`${H[p.type]} לא יכול${p.type==='q'?'ה':''} לזוז עכשיו.`)}
+ else if(sel){say(`${H[g.get(sel).type]} לא יכול${g.get(sel).type==='q'?'ה':''} ללכת לשם.`);sel=null}
+ else if(p)say('עכשיו תור הלבן. גע בכלי לבן.');draw()};
+$('pcs').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;ep=t;es=t==='p'?'e2':'d4';EN=['d3','f3'];explorer()};
+$('dots').onclick=e=>{const b=e.target.closest('[data-i]');b&&open(l,+b.dataset.i)};
+function home(){clearTimeout(tm);$('home').hidden=false;$('play').hidden=true;const n=L.reduce((s,x)=>s+x.p.length,0),c=L.reduce((s,_,a)=>s+cnt(a),0);
+ {const m=(D.name||'').trim();$('h1').textContent=m?'השחמט של '+m:'השחמט שלי';$('nf').hidden=!!m;$('cn').hidden=!m}$('stat').textContent=c?`פתרת ${c} מתוך ${n} תרגילים`:`${L.length} שיעורים, ${n} תרגילים, והמטרה אחת: מט!`;{const k=ri(c),x=RK[k+1];$('rn').textContent='הדרגה שלך: '+RK[k][0];$('lad').innerHTML=RK.map((y,j)=>`<span class="${j>k?'off':j===k?'now':''}">${ic(y)}${y[0]}</span>`).join('');$('rx').textContent=x?`עוד ${x[2]-c===1?'תרגיל אחד':x[2]-c+' תרגילים'} לדרגת ${x[0]}`:RK[5][3]}$('go').textContent=c?'ממשיכים':'מתחילים';
+ $('go').onclick=()=>{let a=D.at?.[0]??0;if(!c)return open(0,-1);if(cnt(a)===L[a].p.length)a=L.findIndex((x,b)=>cnt(b)<x.p.length);a<0?open(7,0):cnt(a)?open(a,first(a)):open(a,-1)};
+ $('list').innerHTML=L.map((x,a)=>`<button data-l="${a}">${svg(x.i,1)}<span><b>${x.t}</b><small>${cnt(a)} מתוך ${x.p.length}</small><span class="bar" style="display:block"><i style="width:${cnt(a)/x.p.length*100}%"></i></span></span></button>`).join('');$('rsy').hidden=true;scrollTo(0,0)}
+$('list').onclick=e=>{const b=e.target.closest('[data-l]');if(b){open(+b.dataset.l,-1);scrollTo(0,0)}};
+$('back').onclick=home;$('nf').onsubmit=e=>{e.preventDefault();D.name=$('nm').value.trim();save();home()};$('cn').onclick=()=>{$('nm').value=D.name||'';$('nf').hidden=false;$('nm').focus()};if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});$('rs').onclick=()=>$('rsy').hidden=!$('rsy').hidden;$('rsy').onclick=()=>{D={name:D.name};run=0;save();home()};
+$('row').innerHTML='rnqkbp'.split('').map(t=>`<div>${svg(t,1)}</div>`).join('');home();
+}</script></body></html>
