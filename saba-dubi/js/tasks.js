@@ -56,7 +56,7 @@ function div(l) {
     : [`חילוק הוא כפל הפוך: איזה מספר כפול ${d} נותן ${n}?`, `${x(`${k - 1} × ${d} = ${(k - 1) * d}`)}. זה עוד לא ${n}. כמה קבוצות צריך?`] };
 }
 const gen = { add, mul, div };
-export const TOPICS = Object.keys(gen);
+export const TOPICS = [...Object.keys(gen), 'abc']; // abc: see letters.js
 export const newTopic = () => ({ level: 2, done: 0, first: 0, streak: 0, miss: 0, recent: [] });
 
 const recent = [];

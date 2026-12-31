@@ -2,7 +2,7 @@
 import { store, saveFam, hashPin, newCode, showCode, cleanCode, push, pull, DAY_LIMIT } from './store.js';
 import { MAX } from './tasks.js';
 
-export const TOPIC_NAMES = { add: 'חיבור וחיסור', mul: 'כפל', div: 'חילוק' };
+export const TOPIC_NAMES = { add: 'חיבור וחיסור', mul: 'כפל', div: 'חילוק', abc: 'אותיות באנגלית' };
 export function verdict(t) {
   const n = t.recent.length, rate = n ? t.recent.reduce((a, b) => a + b, 0) / n : 0;
   if (n < 4) return ['new', 'עוד אין מספיק משימות'];

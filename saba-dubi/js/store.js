@@ -7,14 +7,14 @@ const DB = 'https://chess-lomdim-default-rtdb.europe-west1.firebasedatabase.app/
 const KEY = 'saba-dubi-1', FAM = 'saba-dubi-family', AB = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const DAY_LIMIT = 60 * 60, HOUSE = 20;
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
-export const blank = () => ({ g: 0, rev: 0, step: 'pile', coins: 0, held: 0, placed: 0, solved: 0, last: '', items: {}, day: today(), secs: 0, topics: Object.fromEntries(TOPICS.map(t => [t, newTopic()])) });
+export const blank = () => ({ g: 0, rev: 0, step: 'pile', coins: 0, held: 0, placed: 0, solved: 0, last: '', items: {}, day: today(), secs: 0, dayN: 0, best: 0, gate: 0, wood: 0, topics: Object.fromEntries(TOPICS.map(t => [t, newTopic()])) });
 
 // Anything read from disk or cloud goes through here
 const int = (v, max, d = 0) => Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.floor(+v))) : d, num = (v, m) => Number.isFinite(+v) ? Math.min(m, Math.max(-m, +v)) : 0;
 export function clean(s) {
   if (!s || typeof s !== 'object' || !['pile', 'first', 'meet', 'work', 'done'].includes(s.step)) return null;
-  const o = blank(); o.step = s.step; o.last = TOPICS.includes(s.last) ? s.last : '';
-  for (const [k, m] of [['g', 1e6], ['rev', 1e9], ['coins', 1e5], ['solved', 1e6]]) o[k] = int(s[k], m);
+  const o = blank(); o.step = s.step; o.last = [...TOPICS, 'abc1', 'abc2', 'abc3'].includes(s.last) ? s.last : ''; o.gate = o.step === 'done' ? int(s.gate, 2) : 0; // 1 has the key, 2 open
+  for (const [k, m] of [['g', 1e6], ['rev', 1e9], ['coins', 1e5], ['solved', 1e6], ['dayN', 1e4], ['best', 1e4], ['wood', 20]]) o[k] = int(s[k], m);
   o.placed = int(s.placed, HOUSE); o.held = int(s.held, HOUSE - o.placed); if (o.step === 'done') { o.placed = HOUSE; o.held = 0 }
   if (/^\d{4}-\d\d-\d\d$/.test(s.day)) { o.day = s.day; o.secs = int(s.secs, 86400) }
   for (const t of TOPICS) { const a = s.topics?.[t] || {}, b = o.topics[t]; for (const k of ['done', 'first', 'streak', 'miss']) b[k] = int(a[k], 1e6); b.level = Math.max(1, int(a.level, MAX, 2)); b.recent = Array.isArray(a.recent) ? a.recent.slice(-8).map(v => v ? 1 : 0) : [] }

@@ -44,3 +44,5 @@ form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}input{font:900 32px
 .tag{display:inline-block;border-radius:10px;padding:2px 12px;font-weight:700;background:#ead9b3}.tag.know{background:#2f6b3a;color:#fff}.tag.mid{background:#f0c653}.tag.weak{background:#9c3a28;color:#fff}
 .cloud{font-size:18px}.cloud b{display:inline-block;font-weight:900;font-size:26px;letter-spacing:.04em;user-select:all}input.code{width:min(420px,70vw);font-size:24px}
 @media (max-width:700px){.shop{grid-template-columns:repeat(2,1fr)}}
+.letters{font-weight:900;font-size:84px;line-height:1.15;text-align:center;color:var(--deep);letter-spacing:.08em}.en{font-weight:900;letter-spacing:.06em}
+.pick{display:flex;gap:12px}.pick button{width:88px;height:88px;padding:0;font-weight:900;font-size:46px;background:#fff8e8}

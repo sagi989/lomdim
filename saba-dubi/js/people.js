@@ -10,6 +10,12 @@ export const MAN = {
   skin: 0xd2a07e, blush: 0xc4836a, hair: 0x6e4e3a, shirt: 0xcdbb90, coat: 0x9a8c74, pants: 0x7d7467, shoes: 0x5a4030, kippah: 0x4a2c24, beard: .27, sack: true, sad: true
 };
 
+// The man with the wand
+export const WIZ = {
+  leg: .8, hip: .16, legR: .17, torso: .95, w: .4, d: .3, belly: .02, arm: .84, armR: .125, head: [.31, .36, .31],
+  skin: 0xdba47c, blush: 0xcf8566, hair: 0x9c978f, shirt: 0xf1e4c4, coat: 0x4d5a94, trim: 0xd9a62c, pants: 0x3a3f5c, shoes: 0x3b2c26, kippah: 0x2b2f52, beard: .3
+};
+
 export function person(parent, o) {
   const g = group(parent), b = group(g), r = { g, b, o };
   const leg = s => {
@@ -18,7 +24,7 @@ export function person(parent, o) {
     k.ball(o.pants, 0, -o.leg + .14, 0, o.legR * 1.02, .07, o.legR * 1.02);
     k.ball(o.shoes, 0, -o.leg + .04, .07, .165, .11, .25).box(0x3f2a1e, 0, -o.leg - .035, .07, .3, .055, .46, .025);
     for (const z of [.1, .17]) k.rod(0x4a2b1c, [-.06, -o.leg + .135 - (z - .1) * .5, z], [.06, -o.leg + .135 - (z - .1) * .5, z], .013);
-    if (o.coat) k.box(0x9c6a48, s * .03, -.42, o.legR * .85, .15, .17, .05, .02, 0, 0, .1);
+    if (o.sack) k.box(0x9c6a48, s * .03, -.42, o.legR * .85, .15, .17, .05, .02, 0, 0, .1);
     k.mesh(l); return l;
   };
   r.lL = leg(1); r.lR = leg(-1);
@@ -39,9 +45,9 @@ export function person(parent, o) {
       k.cyl(o.coat, 0, .02, 0, 1, .34); // flared hem, squashed below
       const n = k.pos.length; for (let i = n - 22 * 0 - 3; i >= 0; i -= 3) { if (Math.abs(k.pos[i]) > .5 || Math.abs(k.pos[i + 2]) > .5) { k.pos[i] *= o.w * 1.02; k.pos[i + 2] *= o.d * 1.12 } }
       k.ball(o.shirt, 0, h * .84, .12, .13, .2, .14);
-      k.box(0x8a7d67, -.1, h * .76, o.d * .84, .1, .34, .05, .02, -.15, -.2, .3).box(0x8a7d67, .1, h * .76, o.d * .84, .1, .34, .05, .02, -.15, .2, -.3);
+      k.box(o.trim || 0x8a7d67, -.1, h * .76, o.d * .84, .1, .34, .05, .02, -.15, -.2, .3).box(o.trim || 0x8a7d67, .1, h * .76, o.d * .84, .1, .34, .05, .02, -.15, .2, -.3);
       for (const y of [.5, .3]) k.bead(0x5b4634, .03, h * y, o.d + .02, .032, .032, .02);
-      k.box(0x8c7f69, .2, h * .2, o.d * .88, .17, .18, .05, .02, 0, .35, 0).box(0xa35c42, -.2, h * .46, o.d * .84, .13, .17, .05, .02, 0, -.4, .1);
+      k.box(o.trim || 0x8c7f69, .2, h * .2, o.d * .88, .17, .18, .05, .02, 0, .35, 0); if (o.sack) k.box(0xa35c42, -.2, h * .46, o.d * .84, .13, .17, .05, .02, 0, -.4, .1);
     }
     if (o.watch) { // the great-grandfather's watch, on its chain
       for (let i = 0; i < 8; i++) { const u = i / 7; k.bead(0xd9a62c, lerp(.06, .27, u), h * .36 - Math.sin(u * Math.PI) * .09, lerp(o.d + .07, o.d * .87, u * u), .02) }
@@ -89,8 +95,8 @@ export function person(parent, o) {
     }
     k.ball(o.hair, 0, cy - .3 - o.beard * .3, hz * .35, hx * .72, o.beard * .62, hz * .62);
     for (const s of [1, -1]) for (let i = 0; i < 4; i++) k.bead(o.hair, s * (.035 + i * .05), cy - .115 - i * i * .007, hz + .045 - i * .022, .047, .034, .036, 0, 0, -s * (.15 + i * .12));
-    k.dome(o.kippah, 0, cy + hy * (o.sad ? .72 : .6), -.03, hx * (o.sad ? .98 : .84), hy * .52, hz * (o.sad ? 1 : .88), -.1);
-    k.add(ring, o.kippah, 0, cy + hy * (o.sad ? .73 : .61), -.03, hx * (o.sad ? .97 : .82), hz * (o.sad ? 1 : .86), .25, Math.PI / 2 - .1);
+    k.dome(o.kippah, 0, cy + hy * (!o.bald ? .72 : .6), -.03, hx * (!o.bald ? .98 : .84), hy * .52, hz * (!o.bald ? 1 : .88), -.1);
+    k.add(ring, o.kippah, 0, cy + hy * (!o.bald ? .73 : .61), -.03, hx * (!o.bald ? .97 : .82), hz * (!o.bald ? 1 : .86), .25, Math.PI / 2 - .1);
     if (o.knit) for (let i = 1; i < 6; i++) { const a = i * .26, y = Math.cos(a), q = Math.sin(a); k.add(ring, i % 2 ? 0x35559a : o.kippah, 0, cy + hy * .6 + y * hy * .52, -.03 - y * .02, q * hx * .85, q * hz * .89, .3, Math.PI / 2 - .1) }
     k.mesh(h);
   }

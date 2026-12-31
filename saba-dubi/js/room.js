@@ -17,6 +17,13 @@ export function buildRoom(S) {
   return { g, floor, items, sync(st) { for (const id in items) { const p = st[id], o = items[id]; o.visible = !!p; if (p) { o.position.set(p.x, 0, p.z); o.rotation.y = p.r * Math.PI / 2 } } } };
 }
 
+// A face for the talking panel, taken from the 3D character
+export function portrait(R, make) {
+  const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 1, .1, 50); s.background = new THREE.Color(0xe3d3b6); s.add(new THREE.HemisphereLight(0xfff3dc, 0xb08a5c, 1.7)); const l = new THREE.DirectionalLight(0xffe3b4, 2.4); l.position.set(-3, 5, 6); s.add(l);
+  const m = make(s), v = new THREE.Vector3(); s.updateMatrixWorld(true); m.h.getWorldPosition(v); c.position.set(.7, v.y + .4, 2.7); c.lookAt(0, v.y + .28, 0); const size = R.getSize(new THREE.Vector2()), pr = R.getPixelRatio();
+  R.setPixelRatio(1); R.setSize(240, 240, false); R.render(s, c); const out = R.domElement.toDataURL('image/jpeg', .88); R.setPixelRatio(pr); R.setSize(size.x, size.y, false); return out;
+}
+
 // Small pictures for the shop, taken from the real models
 export function pictures(R) {
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, .1, 50), out = {}; s.background = new THREE.Color(0xf3dfb4);
