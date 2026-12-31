@@ -57,7 +57,7 @@ function div(l) {
 }
 const gen = { add, mul, div };
 export const TOPICS = Object.keys(gen);
-export const newTopic = () => ({ level: 2, done: 0, first: 0, streak: 0, miss: 0 });
+export const newTopic = () => ({ level: 2, done: 0, first: 0, streak: 0, miss: 0, recent: [] });
 
 const recent = [];
 export function makeTask(topic, level) {
@@ -68,6 +68,7 @@ export function makeTask(topic, level) {
 }
 // firstTry: solved with no mistake
 export function record(s, firstTry) {
+  s.recent = [...(s.recent || []), firstTry ? 1 : 0].slice(-8);
   s.done++; if (firstTry) { s.first++; s.streak++; s.miss = 0 } else { s.streak = 0; s.miss++ }
   let step = 0;
   if (s.done <= 3) step = firstTry ? (s.done === 1 ? 2 : 1) : -1;

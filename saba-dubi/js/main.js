@@ -1,25 +1,25 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rnd, group } from './clay.js';
 import { person, SABA, MAN, walkPose, idlePose } from './people.js';
-import { buildWorld, SPOTS, PLOT, PILE, HOUSE_BRICKS, R_WALK, SKY, solids, coin } from './world.js';
-import { makeTask, record, newTopic } from './tasks.js';
+import { buildWorld, SPOTS, PLOT, PILE, HOUSE_BRICKS, R_WALK, SKY, DOOR, solids, coin } from './world.js';
+import { makeTask, record } from './tasks.js';
+import { store, save, saveTime, restart, pull, push, today, DAY_LIMIT } from './store.js';
+import { ITEMS, ITEM_PRICE, ROOM, fits, foot, freeSpot } from './furniture.js';
+import { buildRoom, pictures } from './room.js';
+import { parents } from './parents.js';
 import { sfx, wake, setSound } from './sound.js';
 
 const BRICK_PRICE = 1, TASK_PAY = 1, FOUND_BRICKS = 3;
 const BR = 'לְבֵנִים', BR1 = 'לְבֵנָה';
-const KEY = 'saba-dubi-1', $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// ---------- progress (this browser only; the cloud save belongs to stage 2)
-const blank = () => ({ step: 'pile', coins: 0, held: 0, placed: 0, solved: 0, last: '', topics: { add: newTopic(), mul: newTopic(), div: newTopic() } });
-let st = blank(), saved = false;
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.topics?.div && s.placed <= HOUSE_BRICKS) { st = s; saved = true } } catch { }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)) } catch { } };
+let st = store.st, saved = store.saved;
 
 // ---------- scene
 let R; try { R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }) } catch { $('start').textContent = 'אי אפשר להתחיל'; $('err').textContent = 'הדפדפן לא מצליח להציג תלת-ממד. כדאי לנסות בכרום מעודכן.'; throw new Error('no webgl') }
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
 const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .1, 200), W = buildWorld(S);
-const saba = person(S, SABA), man = person(S, MAN); man.g.visible = false; man.g.scale.setScalar(1.04);
+const room = buildRoom(S), saba = person(S, SABA), man = person(S, MAN); man.g.visible = false; man.g.scale.setScalar(1.04);
 { const hit = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 3, 8).translate(0, 1.5, 0), new THREE.MeshBasicMaterial({ visible: false })); man.g.add(hit) } // easy to click
 const flying = coin(S, .32); flying.visible = false;
 const target = new THREE.Mesh(new THREE.TorusGeometry(.38, .05, 8, 26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1c4 })); target.visible = false; S.add(target);
@@ -39,18 +39,19 @@ function hud() {
   $('goal').textContent = st.step === 'pile' ? `ליד המגרש יש ערימת ${BR}. לך לקחת אותן`
     : st.step === 'first' ? `לך למגרש המגודר והנח את ה${BR}`
       : st.step === 'meet' ? 'מישהו מגיע. לך לדבר איתו'
-        : st.step === 'done' ? 'הבית הראשון עומד! אפשר להמשיך לפתור ולאסוף מטבעות'
+        : st.step === 'done' ? furnishGoal()
           : st.held ? `לבית חסרות עוד ${left} ${BR}. לך להניח את מה שיש לך`
             : st.coins ? `לך אל האיש וקנה ${BR}. לבית חסרות עוד ${left}`
               : `חפש מטבע מסתובב ופתור שם משימה. לבית חסרות עוד ${left} ${BR}`;
   if (left === 1 && st.step === 'work') $('goal').textContent = st.held ? `עוד ${BR1} אחת והבית מוכן! לך להניח אותה` : st.coins ? `חסרה רק ${BR1} אחת. לך לקנות אותה` : `חסרה רק ${BR1} אחת! פתור עוד משימה`;
-  W.pile.visible = st.step === 'pile'; W.pegs.visible = st.step !== 'done'; W.house.showGhost = st.held > 0; save();
+  W.pile.visible = st.step === 'pile'; W.pegs.visible = st.step !== 'done'; W.house.showGhost = st.held > 0; room.sync(st.items); save();
 }
 let toastId; const toast = s => { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastId); toastId = setTimeout(() => $('toast').classList.remove('on'), 2600) };
 
 // ---------- dialogue
-function panel(who) { mode = 'panel'; keys.clear(); walkTo = null; $('prompt').hidden = true; $('panel').hidden = false; $('who').textContent = who === 'man' ? 'האיש עם השק' : 'סבא דובי'; $('face').src = `img/face-${who}.jpg`; him.talk = who === 'man'; $('text').replaceChildren(); $('actions').replaceChildren() }
-function closePanel() { $('panel').hidden = true; him.talk = false; mode = 'play'; $('view').focus({ preventScroll: true }) }
+let back = 'play';
+function panel(who) { if (mode !== 'panel') back = ['title', 'sleep'].includes(mode) ? mode : 'play'; mode = 'panel'; $('panel').className = ''; keys.clear(); walkTo = null; $('prompt').hidden = true; $('panel').hidden = false; $('who').textContent = who === 'man' ? 'האיש עם השק' : 'סבא דובי'; $('face').src = `img/face-${who}.jpg`; him.talk = who === 'man'; $('text').replaceChildren(); $('actions').replaceChildren() }
+function closePanel() { $('panel').hidden = true; him.talk = false; mode = back; $('view').focus({ preventScroll: true }) }
 const button = (label, fn, main) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; return b };
 // options: [label, value]; the first is the main one, the last is what Escape chooses
 const ask = (who, text, options) => new Promise(res => {
@@ -93,7 +94,7 @@ async function talkMan() {
     st.step = 'work'; hud(); return;
   }
   const need = HOUSE_BRICKS - st.placed - st.held;
-  if (st.step === 'done') return void await ask('man', 'איזה בית יפה! חיכיתי שנים לראות כאן בית חדש. המושב מתחיל לחזור לחיים.', [['תודה!', 0]]);
+  if (st.step === 'done') return shop();
   if (!need) return void await ask('man', `יש לך כבר את כל ה${BR} שחסרות לבית. לך להניח אותן!`, [['הולך לבנות', 0]]);
   if (!st.coins) return void await ask('man', 'אין לך מטבעות כרגע. תפתור משימה במקום שמעליו מסתובב מטבע, ותחזור אליי.', [['בסדר', 0]]);
   const all = Math.min(need, Math.floor(st.coins / BRICK_PRICE)), opts = all > 1 ? [[`לקנות ${all} ${BR}`, all], [`לקנות ${BR1} אחת`, 1]] : [[`לקנות ${BR1} אחת`, 1]];
@@ -118,10 +119,83 @@ async function finish() {
   await wait(9.2); await ask('saba', `יש לי בית! בניתי אותו לבד, ${BR1} אחרי ${BR1}. מעניין מה עוד נבנה במושב הזה...`, [['איזה יופי!', 1]]); cine = null; mode = 'play'; yaw = .3; hud();
 }
 
+// ---------- the shop and the room
+const owned = () => Object.keys(st.items).length, ALL = Object.keys(ITEMS).length;
+const furnishGoal = () => owned() === ALL ? 'הבית מרוהט ויפה! אפשר להיכנס ולסדר אותו' : st.coins >= ITEM_PRICE ? 'יש לך מספיק מטבעות לרהיט! לך לחנות של האיש' : `אסוף ${ITEM_PRICE} מטבעות וקנה רהיט לבית. יש לך ${st.coins}`;
+let pics;
+async function shop() {
+  pics ||= pictures(R);
+  const id = await new Promise(res => {
+    panel('man'); $('panel').className = 'wide'; $('who').textContent = 'החנות של האיש עם השק'; const end = v => { escape = null; closePanel(); res(v) }; escape = () => end(null);
+    const p = document.createElement('p'), grid = document.createElement('div'); grid.className = 'shop'; p.textContent = owned() === ALL ? 'קנית את כל הרהיטים שלי! איזה בית יפה יצא לך.' : `כל רהיט עולה ${ITEM_PRICE} מטבעות. יש לך ${st.coins}.`; $('text').append(p, grid);
+    for (const k in ITEMS) { const b = button('', () => end(k)), i = document.createElement('img'), n = document.createElement('span'), c = document.createElement('small'); i.src = pics[k]; i.alt = ''; n.textContent = ITEMS[k].name; const has = !!st.items[k]; c.textContent = has ? 'כבר בבית' : `${ITEM_PRICE} מטבעות`; b.disabled = has || st.coins < ITEM_PRICE; b.append(i, n, c); grid.append(b) }
+    $('actions').append(button('סגירה', () => end(null))); (grid.querySelector('button:enabled') || $('actions').firstChild).focus();
+  });
+  if (!id || st.items[id] || st.coins < ITEM_PRICE) return;
+  st.coins -= ITEM_PRICE; st.items[id] = freeSpot(id, st.items); gesture = T; hud();
+  if (owned() === ALL) { sfx.win(); await ask('man', 'זה היה הרהיט האחרון שלי! עכשיו הבית שלך שלם. לך לראות אותו מבפנים.', [['תודה רבה!', 0]]) } else { sfx.pop(); toast(`${ITEMS[id].name}: כבר מחכה לך בתוך הבית`) }
+}
+let inside = false, moving = null, picked = null; const MAT = { x: ROOM.x, z: ROOM.d / 2 - .3 };
+function go(isIn) { inside = isIn; room.g.visible = isIn; walkTo = null; select(null); snap = true; keys.clear() }
+function enter() { go(true); me.x = ROOM.x; me.z = 1.2; me.dir = .3; sfx.pop(); if (!owned()) toast('הבית עוד ריק. בחנות של האיש יש רהיטים'); else if (owned() < 3) toast('אפשר לגרור רהיטים עם העכבר ולסדר את הבית') }
+function leave() { go(false); me.x = DOOR.x; me.z = DOOR.z + .3; me.dir = 0; yaw = 0; sfx.pop() }
+function keepInRoom() {
+  me.x = clamp(me.x, ROOM.x - ROOM.w / 2 + .5, ROOM.x + ROOM.w / 2 - .5); me.z = clamp(me.z, -ROOM.d / 2 + .5, ROOM.d / 2 - .3);
+  for (const k in st.items) if (!ITEMS[k].flat) { const p = st.items[k], [w, d] = foot(k, p.r), dx = me.x - ROOM.x - p.x, dz = me.z - p.z, ox = w / 2 + .3 - Math.abs(dx), oz = d / 2 + .3 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) me.x += Math.sign(dx || 1) * ox; else me.z += Math.sign(dz || 1) * oz } }
+}
+function select(id) { picked = id; $('turn').hidden = !id }
+function grab(e) {
+  if (!inside || mode !== 'play') return false; aim(e); let best = null;
+  for (const k in st.items) { const h = ray.intersectObject(room.items[k], true)[0]; if (h && (!best || h.distance < best.d)) best = { d: h.distance, k } }
+  if (!best) return false; const f = ray.intersectObject(room.floor)[0], p = st.items[best.k]; moving = { k: best.k, from: { ...p }, dx: f ? p.x - (f.point.x - ROOM.x) : 0, dz: f ? p.z - f.point.z : 0 }; select(best.k); view.setPointerCapture(e.pointerId); return true;
+}
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0)), hitAt = new THREE.Vector3();
+function carry(e) {
+  aim(e); if (!ray.ray.intersectPlane(floorPlane, hitAt)) return; const [w, d] = foot(moving.k, st.items[moving.k].r), p = st.items[moving.k];
+  p.x = clamp(hitAt.x - ROOM.x + moving.dx, -(ROOM.w - w) / 2, (ROOM.w - w) / 2); p.z = clamp(hitAt.z + moving.dz, -(ROOM.d - d) / 2, (ROOM.d - d) / 2); room.sync(st.items); room.items[moving.k].position.y = .18;
+}
+function drop() {
+  if (!moving) return; const { k, from } = moving; moving = null;
+  if (!fits(k, st.items[k], st.items)) { st.items[k] = from; toast('אין כאן מספיק מקום'); sfx.hint() } else if (from.x !== st.items[k].x || from.z !== st.items[k].z) sfx.brick(); keepInRoom(); hud();
+}
+function turnItem() {
+  const p = st.items[picked], q = { ...p, r: (p.r + 1) % 4 }, [w, d] = foot(picked, q.r); q.x = clamp(q.x, -(ROOM.w - w) / 2, (ROOM.w - w) / 2); q.z = clamp(q.z, -(ROOM.d - d) / 2, (ROOM.d - d) / 2);
+  if (fits(picked, q, st.items)) { st.items[picked] = q; sfx.pop(); keepInRoom(); hud() } else { toast('אין כאן מקום לסובב. נסה לגרור קודם'); sfx.hint() }
+}
+$('turn').onclick = () => { turnItem(); view.focus({ preventScroll: true }) };
+
+// ---------- one hour a day, then bedtime
+const tired = () => st.day === today() && st.secs >= DAY_LIMIT; let tick = 0, night = 0, warned = false, active = 0;
+for (const e of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(e, () => active = T, { passive: true });
+function clockTick(dt) {
+  const n = mode === 'sleep' || mode === 'panel' && back === 'sleep' ? 1 : 0; if (night !== n) { night = clamp(night + (n ? dt : -dt) / 3); light() }
+  if (!started || mode === 'title' || mode === 'film' || document.hidden) return;
+  if ((tick += dt) >= 1) { tick -= 1; if (st.day !== today()) { st.day = today(); st.secs = 0; warned = false; saveTime(); if (mode === 'sleep') return location.reload() } if (mode !== 'sleep' && !(mode === 'panel' && back === 'sleep') && T - active < 120) { st.secs++; if (st.secs % 10 === 0) saveTime() } }
+  if (!warned && mode === 'play' && st.secs >= DAY_LIMIT - 300 && st.secs < DAY_LIMIT - 30) { warned = true; toast('עוד 5 דקות סבא דובי הולך לישון') }
+  if (tired() && mode === 'play' && !busy) sleep();
+}
+const dayC = new THREE.Color(SKY), nightC = new THREE.Color(0x26304f), sunC = W.sun.color.clone(), moonC = new THREE.Color(0x9fb4e6);
+function light() { S.background.lerpColors(dayC, nightC, night); S.fog.color.copy(S.background); W.hemi.intensity = lerp(1.55, .75, night); W.sun.intensity = lerp(2.7, .9, night); W.sun.color.lerpColors(sunC, moonC, night) }
+let bed = null;
+function sleep() {
+  saveTime(); push(); if (moving) drop(); $('toast').classList.remove('on'); select(null); walkTo = null; $('prompt').hidden = true; mode = 'sleep'; bed = st.step === 'done' ? st.items.bed : null; const t0 = T;
+  if (bed) { go(true); const a = bed.r * Math.PI / 2; me.x = ROOM.x + bed.x + Math.sin(a) * 1.05; me.z = bed.z + Math.cos(a) * 1.05; me.dir = a }
+  else { if (inside) leave(); if (Math.hypot(me.x, me.z) > 20) { me.x *= .8; me.z *= .8 } me.dir = .5; cine = () => { const a = .9 + Math.min(1, (T - t0) / 8) * .3; return [me.x + Math.sin(a) * 6, 3, me.z + Math.cos(a) * 6, me.x, .6, me.z - .6] } }
+  $('goal').textContent = 'סבא דובי הלך לישון. נתראה מחר!';
+}
+function lie(q) { saba.pose({ blink: true, aL: .1, aR: .1, y: (bed ? 1.02 : .36) + Math.sin(q * 1.6) * .015 }); saba.b.rotation.x = -Math.PI / 2 }
+$('parents').onclick = $('parents2').onclick = () => {
+  if (!['play', 'title', 'sleep'].includes(mode) || busy) return; const end = () => { escape = null; closePanel(); if (back === 'title') $('start').focus() };
+  panel('saba'); $('panel').className = 'wide'; $('who').textContent = 'להורים'; escape = end; parents({ text: $('text'), actions: $('actions') }, end, () => location.reload());
+};
+addEventListener('pagehide', () => { if (started) saveTime() });
+
 // ---------- what is close enough to use
-const manHere = () => man.g.visible && !him.moving;
+const manHere = () => man.g.visible && !him.moving && !inside;
 function options() {
   const d = (p, r) => Math.hypot(me.x - p.x, me.z - p.z) < r, o = [];
+  if (inside) return Math.hypot(me.x - ROOM.x, me.z - ROOM.d / 2 + .3) < 1.3 ? [[MAT, 'לצאת החוצה', leave]] : [];
+  if (st.step === 'done' && d(DOOR, 1.9)) o.push([DOOR, 'להיכנס הביתה', enter]);
   if (st.step === 'pile' && d(PILE, 2.4)) o.push([PILE, `לקחת את ה${BR}`, () => { st.held = FOUND_BRICKS; st.step = 'first'; sfx.pop(); gesture = T; hud() }]);
   if (st.held && d(PLOT, 5.4)) o.push([PLOT, `להניח ${BR1}`, place]);
   if (manHere() && d(him, 2.9)) o.push([him, 'לדבר עם האיש', () => { face(him); him.dir = Math.atan2(me.x - him.x, me.z - him.z); talkMan() }]);
@@ -138,24 +212,27 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (mode === 'film') skip(); else escape?.(); return }
   if (mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (MOVE[e.code]) { keys.add(MOVE[e.code]); walkTo = null; e.preventDefault() }
+  else if (e.code === 'KeyR' && picked) turnItem();
   else if (!e.repeat && (e.code === 'KeyE' || ((e.code === 'Space' || e.code === 'Enter') && !(document.activeElement instanceof HTMLButtonElement)))) { e.preventDefault(); act() }
 });
 addEventListener('keyup', e => keys.delete(MOVE[e.code])); addEventListener('blur', () => keys.clear());
 const view = $('view'), ray = new THREE.Raycaster(), m2 = new THREE.Vector2(); view.tabIndex = -1; let drag = null;
-view.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, far: false }; view.setPointerCapture(e.pointerId) });
-view.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.far && Math.hypot(dx, dy) < 6) return; drag.far = true; yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .08, 1.1); drag.x = e.clientX; drag.y = e.clientY });
-view.addEventListener('pointercancel', () => drag = null);
+const aim = e => ray.setFromCamera(m2.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam);
+view.addEventListener('pointerdown', e => { if (grab(e)) return; drag = { x: e.clientX, y: e.clientY, far: false }; view.setPointerCapture(e.pointerId) });
+view.addEventListener('pointermove', e => { if (moving) return carry(e); if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.far && Math.hypot(dx, dy) < 6) return; drag.far = true; yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .08, 1.1); drag.x = e.clientX; drag.y = e.clientY });
+view.addEventListener('pointercancel', () => { drag = null; drop() });
 view.addEventListener('pointerup', e => {
+  if (moving) return drop();
   const click = drag && !drag.far; drag = null; if (!click || mode !== 'play') return; view.focus({ preventScroll: true });
-  ray.setFromCamera(m2.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam);
-  const things = [...Object.entries(SPOTS).map(([t, p]) => [W.spots[t], p]), [W.house.g, PLOT], [W.pile, PILE], ...(manHere() ? [[man.g, him]] : [])];
+  aim(e); if (inside) { select(null); const h = ray.intersectObject(room.floor)[0]; if (h) { const out = h.point.z > ROOM.d / 2 - .7 && Math.abs(h.point.x - ROOM.x) < 1; walkTo = { x: h.point.x, z: h.point.z, use: out ? MAT : null, t: T }; target.position.set(h.point.x, .07, h.point.z); if (out && near) act() } return }
+  const things = [...Object.entries(SPOTS).map(([t, p]) => [W.spots[t], p]), [W.house.g, st.step === 'done' ? DOOR : PLOT], [W.pile, PILE], ...(manHere() ? [[man.g, him]] : [])];
   let best = null; for (const [o, p] of things) if (o.visible) { const h = ray.intersectObject(o, true).find(h => h.object.visible); if (h && (!best || h.distance < best.d)) best = { d: h.distance, p } }
   const g = ray.intersectObject(W.ground)[0]; if (!best && g) for (const [o, p] of things) if (o.visible && p !== PLOT && Math.hypot(p.x - g.point.x, p.z - g.point.z) < 1.8) best = { d: g.distance, p };
   if (best && (!g || best.d < g.distance + 1)) walkTo = { x: best.p.x, z: best.p.z, use: best.p, t: T }; else if (g) walkTo = { x: g.point.x, z: g.point.z, t: T };
   if (walkTo) { target.position.set(walkTo.x, .07, walkTo.z); if (best && near?.[0] === best.p) act() }
 });
 view.addEventListener('wheel', e => { dist = clamp(dist + e.deltaY * .006, 5, 14) }, { passive: true });
-$('mute').onclick = () => { const on = $('mute').textContent.includes('כבוי'); setSound(on); $('mute').textContent = on ? 'צליל: פועל' : 'צליל: כבוי' };
+$('mute').onclick = () => { const on = $('mute').textContent.includes('כבוי'); setSound(on); $('mute').textContent = on ? 'צליל: פועל' : 'צליל: כבוי'; if (mode === 'play') view.focus({ preventScroll: true }) };
 $('help').onclick = () => { if (mode === 'play' && !busy) ask('saba', 'הולכים עם החיצים, או לוחצים עם העכבר על המקום שרוצים להגיע אליו. גוררים עם העכבר כדי להסתכל מסביב. ליד דבר שאפשר לעשות מופיע כפתור: לוחצים עליו, או על מקש הרווח.', [['הבנתי', 0]]) };
 
 // ---------- opening film: played exactly as it is, with its own sound
@@ -164,10 +241,18 @@ function film() {
   mode = 'film'; $('title').hidden = true; $('film').hidden = false; $('skip').focus(); const v = $('film').querySelector('video');
   return new Promise(res => { let over = false; skip = () => { if (over) return; over = true; v.pause(); $('film').hidden = true; res() }; $('skip').onclick = v.onended = v.onerror = () => skip(); v.muted = $('mute').textContent.includes('כבוי'); v.currentTime = 0; v.play().catch(() => skip()) });
 }
-async function begin(isNew) {
-  wake(); $('title').hidden = true; if (isNew) { st = blank(); save() }
+function showWorld() {
+  if (st.step === 'first' && !st.held) st.step = 'meet'; if (st.step === 'work' && st.placed === HOUSE_BRICKS) st.step = 'done';
   W.house.set(st.placed, st.step === 'done'); man.g.visible = !['pile', 'first'].includes(st.step); if (man.g.visible) { him.x = MAN_AT.x; him.z = MAN_AT.z; him.dir = -.6 }
-  if (st.step === 'first' && !st.held) st.step = 'meet', man.g.visible = true, him.x = MAN_AT.x, him.z = MAN_AT.z;
+}
+// ask the cloud for a newer game while the title is up
+let started = false; const label = () => { $('start').textContent = saved ? 'להמשיך' : 'להתחיל'; $('fresh').hidden = !saved };
+const syncing = pull().then(() => { if (!started) { st = store.st; saved = store.saved; label() } });
+async function begin(isNew) {
+  wake(); $('start').disabled = $('fresh').disabled = true; if (!isNew || !saved) await Promise.race([syncing, new Promise(r => setTimeout(r, 2500))]);
+  if (!isNew || !saved) { st = store.st; if (store.saved) isNew = false } started = true; if (isNew && saved) { restart(); st = store.st }
+  $('title').hidden = true; if (tired()) { $('hud').hidden = false; showWorld(); hud(); return sleep() }
+  showWorld();
   if (isNew) { await film(); $('hud').hidden = false; $('goal').textContent = ''; mode = 'cine'; wakeAt = T; const t0 = T; cine = () => { const u = smooth((T - t0 - 1.6) / 3); return [lerp(2.6, 0, u), lerp(1.3, 3.8, u), lerp(9.8, 15, u), 0, lerp(.4, 1.5, u), lerp(7, 6.6, u)] }; await wait(4.8); wakeAt = -1; cine = null; await ask('saba', 'איפה אני? זה לא הבית שלי... אין כאן אף אחד. טוב, מתחילים לבנות!', [['קדימה', 1]]) }
   $('hud').hidden = false; mode = 'play'; hud(); view.focus({ preventScroll: true });
 }
@@ -179,17 +264,17 @@ const camPos = new THREE.Vector3(6, 4, 16), camAt = new THREE.Vector3(0, 1.5, 0)
 const turn = (a, b, u) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * u };
 let bodyDir = me.dir, manDir = 0;
 function step(dt) {
-  T += dt; for (let i = waits.length; i--;) if (T >= waits[i][0]) waits.splice(i, 1)[0][1]();
+  T += dt; clockTick(dt); for (let i = waits.length; i--;) if (T >= waits[i][0]) waits.splice(i, 1)[0][1]();
   let mx = 0, mz = 0;
   if (mode === 'play' && !busy) {
     const f = keys.has('u') - keys.has('d'), s = keys.has('r') - keys.has('l');
-    if (f || s) { mx = -Math.sin(yaw) * f + Math.cos(yaw) * s; mz = -Math.cos(yaw) * f - Math.sin(yaw) * s; if (s && !drag) yaw -= s * dt * .85 }
+    if (f || s) { mx = -Math.sin(yaw) * f + Math.cos(yaw) * s; mz = -Math.cos(yaw) * f - Math.sin(yaw) * s; if (s && !drag && !inside) yaw -= s * dt * .85 }
     else if (walkTo) { const dx = walkTo.x - me.x, dz = walkTo.z - me.z, d = Math.hypot(dx, dz); if (walkTo.use && near?.[0] === walkTo.use) { const n = near; walkTo = null; if (n[2]) act() } else if (d < .15 || T - walkTo.t > 12) walkTo = null; else { mx = dx; mz = dz } }
     const l = Math.hypot(mx, mz);
     if (l) {
       const sp = 5.6 * Math.min(1, l > .6 || f || s ? 1 : .6); me.dir = Math.atan2(mx, mz); const ox = me.x, oz = me.z; me.x += mx / l * sp * dt; me.z += mz / l * sp * dt;
-      for (const q of solids) { if (q === manSolid && !manHere()) continue; const dx = me.x - q[0], dz = me.z - q[1], d = Math.hypot(dx, dz) || .01, r = q[2] + .4; if (d < r) { me.x = q[0] + dx / d * r; me.z = q[1] + dz / d * r; if (walkTo && !walkTo.use || walkTo?.use && Math.hypot(me.x - ox, me.z - oz) < sp * dt * .5) { const side = (mx * dz - mz * dx) > 0 ? 1 : -1; me.x += -dz / d * -side * sp * dt * .9; me.z += dx / d * -side * sp * dt * .9 } } }
-      const r = Math.hypot(me.x, me.z); if (r > R_WALK) { me.x *= R_WALK / r; me.z *= R_WALK / r }
+      if (inside) keepInRoom(); else for (const q of solids) { if (q === manSolid && !manHere()) continue; const dx = me.x - q[0], dz = me.z - q[1], d = Math.hypot(dx, dz) || .01, r = q[2] + .4; if (d < r) { me.x = q[0] + dx / d * r; me.z = q[1] + dz / d * r; if (walkTo && !walkTo.use || walkTo?.use && Math.hypot(me.x - ox, me.z - oz) < sp * dt * .5) { const side = (mx * dz - mz * dx) > 0 ? 1 : -1; me.x += -dz / d * -side * sp * dt * .9; me.z += dx / d * -side * sp * dt * .9 } } }
+      const r = Math.hypot(me.x, me.z); if (r > R_WALK && !inside) { me.x *= R_WALK / r; me.z *= R_WALK / r }
       if (T > stepAt) { stepAt = T + .33; sfx.step() }
     }
     me.speed = lerp(me.speed, l ? 1 : 0, clamp(dt * 12));
@@ -202,7 +287,8 @@ function step(dt) {
   // bodies glide, poses change 12 times a second like stop motion
   const q = Math.floor(T * 12) / 12; bodyDir = turn(bodyDir, me.dir, clamp(dt * 11)); saba.g.position.set(me.x, 0, me.z); saba.g.rotation.set(0, bodyDir, 0); saba.b.rotation.x = 0; saba.b.position.z = 0;
   const reach = u => { const a = Math.sin(clamp(u / .7) * Math.PI); return { aR: -1.7 * a, aL: -1.4 * a, lean: .16 * a } };
-  if (wakeAt >= 0) { const u = smooth((q - wakeAt - 1.7) / 1.3), l = 1 - u; me.dir = .25; saba.pose({ blink: q - wakeAt < 1.2, lL: -.9 * Math.sin(u * Math.PI), lR: -.9 * Math.sin(u * Math.PI), aL: -1.2 * Math.sin(u * Math.PI), aR: -1.2 * Math.sin(u * Math.PI), hy: u === 1 ? Math.sin((q - wakeAt - 3) * 2.4) * .6 : 0, brow: u * .04, y: .36 * l }); saba.b.rotation.x = -Math.PI / 2 * l }
+  if (mode === 'sleep' || back === 'sleep' && mode === 'panel') lie(q);
+  else if (wakeAt >= 0) { const u = smooth((q - wakeAt - 1.7) / 1.3), l = 1 - u; me.dir = .25; saba.pose({ blink: q - wakeAt < 1.2, lL: -.9 * Math.sin(u * Math.PI), lR: -.9 * Math.sin(u * Math.PI), aL: -1.2 * Math.sin(u * Math.PI), aR: -1.2 * Math.sin(u * Math.PI), hy: u === 1 ? Math.sin((q - wakeAt - 3) * 2.4) * .6 : 0, brow: u * .04, y: .36 * l }); saba.b.rotation.x = -Math.PI / 2 * l }
   else if (partyAt > 0 && T > partyAt - 1 && mode === 'cine') { const a = Math.abs(Math.sin(q * 5)); const p = { aL: -2.7 + a * .3, aR: -2.7 + a * .3, oL: .4, oR: .4, y: a * .22, talk: 1, brow: .04 }; saba.pose(p); man.pose({ ...p, y: a * .1 }) }
   else saba.pose(me.speed > .1 ? walkPose(q, me.speed) : { ...idlePose(q), ...(q - gesture < .7 && gesture ? reach(q - gesture) : {}), ...(mode === 'panel' && !him.talk ? { talk: 0, aR: -.5, eR: -1.1 } : {}) });
   if (man.g.visible && !(partyAt > 0 && T > partyAt - 1 && mode === 'cine')) { manDir = turn(manDir, him.dir, clamp(dt * 7)); man.pose(him.moving ? walkPose(q * .8, .8) : { ...idlePose(q + 5), ...(him.talk ? { talk: Math.abs(Math.sin(q * 8)), aR: -.7 - Math.sin(q * 3) * .25, eR: -.9 } : {}), aL: 0 }) }
@@ -212,13 +298,14 @@ function step(dt) {
   const pu = partyAt > 0 ? (T - partyAt) / 5 : -1; conf.visible = pu > 0 && pu < 1; if (conf.visible) { cf.forEach((c, i) => { const s = pu * 5; o3.position.set(PLOT.x + Math.cos(c[0]) * c[1] * Math.min(1, s), Math.max(.05, 4.5 + c[2] * s - 5 * s * s * .8), PLOT.z + Math.sin(c[0]) * c[1] * Math.min(1, s) + 1); o3.updateMatrix(); conf.setMatrixAt(i, o3.matrix) }); conf.instanceMatrix.needsUpdate = true }
 
   // camera
-  if (cine) { const c = cine(); camPos.set(c[0], c[1], c[2]); camAt.set(c[3], c[4], c[5]) }
+  if (inside && !cine) { const k = Math.max(1, 1.45 / cam.aspect); camPos.set(ROOM.x, 5.4 * k, 11.2 * k); camAt.set(ROOM.x, 1, -.2) }
+  else if (cine) { const c = cine(); camPos.set(c[0], c[1], c[2]); camAt.set(c[3], c[4], c[5]) }
   else { v.set(me.x + Math.sin(yaw) * Math.cos(pitch) * dist, 1.5 + Math.sin(pitch) * dist, me.z + Math.cos(yaw) * Math.cos(pitch) * dist); const u = snap ? 1 : 1 - Math.exp(-dt * 7); camPos.lerp(v, u); camAt.lerp(v.set(me.x, 1.55, me.z), snap ? 1 : 1 - Math.exp(-dt * 10)); snap = false }
   cam.position.copy(camPos); cam.lookAt(camAt); W.sun.position.set(camAt.x - 10, 19, camAt.z + 13); W.sun.target.position.set(camAt.x, 0, camAt.z);
 }
 let last = 0; const frame = now => { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; step(dt); if ($('title').hidden && $('film').hidden || !drawn) { R.render(S, cam); drawn = true } }; let drawn = false;
 R.setAnimationLoop(frame); if (!saved) $('film').querySelector('video').preload = 'auto'; // 9 MB, so only once the world is up
-$('start').disabled = false; $('start').textContent = saved ? 'להמשיך' : 'להתחיל'; $('fresh').hidden = !saved; $('start').focus();
+$('start').disabled = false; label(); $('start').focus();
 
 // for checks on a local server only
-if (location.hostname === 'localhost') window.game = { get st() { return st }, me, him, get mode() { return mode }, get near() { return near }, W, R, S, cam, step, saba, man, look: f => { cine = f } };
+if (location.hostname === 'localhost') window.game = { get st() { return st }, me, him, get mode() { return mode }, get inside() { return inside }, room, store, get near() { return near }, W, R, S, cam, step, saba, man, look: f => { cine = f } };

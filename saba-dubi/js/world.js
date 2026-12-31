@@ -4,6 +4,7 @@ import { Clay, clayMat, group, rnd, pick, clamp, lerp, smooth, roundBox } from '
 
 export const SKY = 0xe3d3b6, R_WALK = 24, HOUSE_BRICKS = 20;
 export const PLOT = { x: 0, z: -6 }, PILE = { x: -5, z: 0 };
+export const DOOR = { x: 0, z: -2.3 };
 export const SPOTS = {
   add: { x: -11, z: 6, name: 'הבאר', act: 'משימה ליד הבאר' },
   mul: { x: 11, z: 6.5, name: 'הלול', act: 'משימה ליד הלול' },
@@ -14,7 +15,7 @@ export const solids = [[PLOT.x, PLOT.z, 3.3], [-11, 6, 1.5], [11, 6.5, 1.9], [-1
 export function buildWorld(S) {
   const W = { spots: {}, hens: [], tick: [] };
   S.background = new THREE.Color(SKY); S.fog = new THREE.Fog(SKY, 38, 88);
-  S.add(new THREE.HemisphereLight(0xfff3dc, 0xb08a5c, 1.55));
+  S.add(W.hemi = new THREE.HemisphereLight(0xfff3dc, 0xb08a5c, 1.55));
   const sun = W.sun = new THREE.DirectionalLight(0xffe3b4, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .04; sun.shadow.radius = 5;
   Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 }); S.add(sun, sun.target);
 
