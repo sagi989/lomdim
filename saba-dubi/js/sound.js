@@ -17,6 +17,10 @@ export const sfx = {
   coin: () => { tone(988, 0, .1, 'triangle', .13); tone(1319, .08, .35, 'triangle', .13) },
   brick: () => { tone(170, 0, .16, 'triangle', .3, 65); tone(420, 0, .05, 'sine', .08, 200) },
   hint: () => { tone(392, 0, .14, 'sine', .1); tone(440, .13, .2, 'sine', .1) },
+  baa: () => { for (let i = 0; i < 5; i++) tone(i % 2 ? 430 : 480, i * .07, .09, 'sawtooth', .035) },
+  quack: () => { for (let i = 0; i < 3; i++) tone(420, i * .17, .11, 'sawtooth', .05, 260) },
+  boing: () => tone(180, 0, .32, 'sine', .16, 620),
+  kick: () => tone(210, 0, .11, 'triangle', .25, 80),
   pop: () => tone(300, 0, .1, 'sine', .12, 620),
   win: () => { win.currentTime = 0; win.play().catch(() => { }) }
 };

@@ -10,8 +10,9 @@ import { parents } from './parents.js';
 import { sfx, wake, setSound, say, canSay } from './sound.js';
 import { makeLetter } from './letters.js';
 import { buildWood, buildGate, keyMesh, wandMesh, GATE, WOOD, BACK, GUIDE, LETTER_SPOTS, TREES } from './wood.js';
+import { buildGifts, GIFTS, due } from './gifts.js';
 
-const BRICK_PRICE = 1, TASK_PAY = 1, FOUND_BRICKS = 3, KEY_AT = 50;
+const BRICK_PRICE = 1, TASK_PAY = 3, FOUND_BRICKS = 3, KEY_AT = 12, WAKE = 2;
 const BR = 'לְבֵנִים', BR1 = 'לְבֵנָה';
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -33,7 +34,7 @@ const resize = () => { R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.setS
 
 // ---------- state of play
 const me = { x: 0, z: 7, dir: Math.PI, speed: 0 }, him = { x: 20, z: 5, dir: 0, moving: false, talk: false };
-const MAN_AT = { x: 5.6, z: -.4 }; solids.push([MAN_AT.x, MAN_AT.z, .6]); const manSolid = solids.at(-1); solids.push([GATE.x, GATE.z, 2]); const gateSolid = solids.at(-1);
+const MAN_AT = { x: 5.6, z: -.4 }; solids.push([MAN_AT.x, MAN_AT.z, .6]); const manSolid = solids.at(-1); solids.push([GATE.x, GATE.z, 2]); const gateSolid = solids.at(-1); const P = buildGifts(S, solids, solids.map(q => [...q]));
 const keys = new Set(); let yaw = 0, pitch = .3, dist = 8.5, walkTo = null, near = null, mode = 'title', busy = false, T = 0, cine = null, partyAt = -1, stepAt = 0, gesture = 0;
 const wait = s => new Promise(r => { const at = T + s; waits.push([at, r]) }), waits = [];
 
@@ -49,6 +50,7 @@ function hud() {
               : `חפש מטבע מסתובב ופתור שם משימה. לבית חסרות עוד ${left} ${BR}`;
   if (left === 1 && st.step === 'work') $('goal').textContent = st.held ? `עוד ${BR1} אחת והבית מוכן! לך להניח אותה` : st.coins ? `חסרה רק ${BR1} אחת. לך לקנות אותה` : `חסרה רק ${BR1} אחת! פתור עוד משימה`;
   W.pile.visible = st.step === 'pile'; W.pegs.visible = st.step !== 'done'; W.house.showGhost = st.held > 0; room.sync(st.items); save();
+  const g = GIFTS[st.gifts], n = g ? g.at - st.solved : 0; $('next').hidden = !g || !['work', 'done'].includes(st.step); $('next').textContent = n < 1 ? 'הפתעה מחכה במושב!' : n === 1 ? 'עוד משימה אחת להפתעה!' : `עוד ${n} משימות להפתעה`;
 }
 let toastId; const toast = s => { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastId); toastId = setTimeout(() => $('toast').classList.remove('on'), 2600) };
 
@@ -89,23 +91,55 @@ async function task(id) {
     f.onsubmit = e => { e.preventDefault(); if (!i.value) return i.focus(); if (+i.value === t.ans) return end(true); hint(); i.value = ''; i.focus() };
   });
   if (!ok) { if (misses) { record(s, false); save() } return }
-  record(s, !misses); st.last = id; st.solved++; st.dayN++; st.coins += TASK_PAY; sfx.coin(); flyCoin(); toast(misses ? 'לא ויתרת, והצלחת! קיבלת מטבע' : 'נכון! קיבלת מטבע');
-  const woke = topic === 'abc' && st.wood < TREES; if (woke) st.wood++; hud(); if (woke) await wakeTree(); await checkKey();
+  record(s, !misses); st.last = id; st.solved++; st.dayN++; st.coins += TASK_PAY; sfx.coin(); flyCoin(); toast(misses ? `לא ויתרת, והצלחת! קיבלת ${TASK_PAY} מטבעות` : `נכון! קיבלת ${TASK_PAY} מטבעות`);
+  const from = st.wood; if (topic === 'abc') st.wood = Math.min(TREES, from + WAKE); hud(); if (st.wood > from) await wakeTrees(from); await perks();
 }
+// ---------- surprises: shown one by one, or all together for a game that is already far along
+const perks = async () => { await showGifts(); await checkKey() };
+async function showGifts() {
+  const n = due(st.solved); if (wood || inside || mode !== 'play' || busy || st.gifts >= n) return;
+  busy = true; walkTo = null; keys.clear(); mode = 'cine'; const many = n - st.gifts > 2; await wait(.5);
+  while (st.gifts < n) {
+    const i = many ? n - 1 : st.gifts, g = GIFTS[i]; if (g.id === 'kid') { P.near(me.x + 1.7, me.z + .6) }
+    const fx = g.x ?? me.x + 1, fz = g.z ?? me.z + .4, l = Math.hypot(fx, fz) || 1, far = g.far || 7.5, c = many ? [0, 9, 24, 0, 1, 0] : g.cam || (g.id === 'kid' ? [me.x + 2.2, 2.6, me.z + 6, me.x + .9, 1, me.z] : [fx - fx / l * far, g.up || 3.6, fz - fz / l * far, fx, g.up || 1, fz]);
+    cine = () => c; st.gifts = i + 1; P.open(st.gifts); spark = { x: g.x ?? c[3], y: 2.6, z: g.z ?? c[5], t: T + .15 }; sfx.magic(); hud(); toast(many ? 'כל כך הרבה הפתעות חדשות! לך לגלות אותן' : g.name); await wait(many ? 4 : 2.7);
+  }
+  cine = null; busy = false; mode = 'play'; snap = true; hud();
+}
+// trampoline, balloon and friends
+async function play(id) {
+  const g = GIFTS.find(q => q.id === id); face(g.x === undefined ? P.pal : g); P.touch(id);
+  if (id === 'kid') { sfx.baa(); gesture = T; spark = { x: P.pal.x, y: 1.4, z: P.pal.z, t: T } }
+  else if (id === 'sheep') { sfx.baa(); gesture = T; setTimeout(sfx.baa, 500) }
+  else if (id === 'pond') { sfx.quack(); gesture = T; setTimeout(sfx.quack, 700) }
+  else if (id === 'orange') { gesture = T; sfx.brick(); if (!P.shake()) toast('התפוזים יגדלו שוב עוד רגע') }
+  else if (id === 'tramp') {
+    busy = true; const from = [me.x, me.z], t0 = T; let hop = -1; me.x = g.x; me.z = g.z; me.dir = .4;
+    lift = () => { const t = T - t0, i = Math.floor(t / 1.05), f = t / 1.05 % 1; if (i !== hop && i < 5) { hop = i; sfx.boing() } me.up = 4 * f * (1 - f) * (1 + Math.min(i, 3) * .65); if (i === 3) me.dir = .4 + f * 6.283; return .74 + me.up };
+    await wait(5.2); lift = null; delete me.up; [me.x, me.z] = from; face(g); busy = false;
+  } else if (id === 'balloon') {
+    busy = true; mode = 'cine'; const from = [me.x, me.z], t0 = T, LONG = calm ? 10 : 18, a0 = Math.atan2(g.x, g.z), r0 = Math.hypot(g.x, g.z); sfx.magic(); toast('ממריאים!'); let h = 0;
+    lift = () => h + .18; cine = () => {
+      const u = clamp((T - t0) / LONG), m = smooth(Math.min(u, 1 - u) * 4), a = a0 + smooth(clamp((u - .12) / .76)) * 6.283, r = lerp(r0, 13, m); h = m * 9; me.x = Math.sin(a) * r; me.z = Math.cos(a) * r; me.dir = a + Math.PI; P.g.balloon.position.set(me.x, h, me.z);
+      const b = a - .42, q = r + 9.5; return [Math.sin(b) * q, h + 4.2, Math.cos(b) * q, me.x * .55, h * .75 + 1.6, me.z * .55] };
+    await wait(LONG); cine = lift = null; P.g.balloon.position.set(g.x, 0, g.z); [me.x, me.z] = from; face(g); busy = false; mode = 'play'; snap = true; sfx.win();
+  }
+}
+let lift = null;
 let fly = -1; const flyCoin = () => { fly = T };
 
 // ---------- the key, the gate and the forest
 let wood = false, openAt = -1, spark = null; const wave = () => { gesture = T };
-const woodGoal = () => st.wood < TREES ? `כל משימת אותיות מעירה עץ. התעוררו ${st.wood} מתוך ${TREES}` : 'היער ער! אפשר להמשיך לפתור ולאסוף מטבעות';
+const woodGoal = () => st.wood < TREES ? `כל משימת אותיות מעירה שני עצים. התעוררו ${st.wood} מתוך ${TREES}` : 'היער ער! אפשר להמשיך לפתור ולאסוף מטבעות';
 async function checkKey() {
-  const rec = st.best >= 10 && st.dayN > st.best; if (st.step !== 'done' || st.gate || !(st.solved >= KEY_AT || rec)) return;
+  if (st.step !== 'done' || st.gate || st.solved < KEY_AT || wood || mode !== 'play') return;
   st.gate = 1; hud(); showGate(); mode = 'cine'; sfx.win(); if (inside) leave(); const t0 = T; me.dir = 0; mode = 'cine';
   cine = () => { key.visible = true; key.position.set(me.x, 3 + Math.sin(T * 3) * .08, me.z); key.rotation.y = T * 2; const u = smooth((T - t0) / 2); return [me.x + 1.5, lerp(3.4, 2.6, u), me.z + lerp(8, 5.6, u), me.x, 2, me.z] };
-  await wait(3); await ask('saba', st.solved >= KEY_AT ? `פתרתי ${st.solved} משימות, ופתאום הופיע מפתח זהב! אולי הוא מתאים לשער הסגול?` : `שברתי את השיא שלי: ${st.dayN} משימות ביום אחד! ופתאום הופיע מפתח זהב. אולי הוא מתאים לשער הסגול?`, [['לשער!', 1]]);
+  await wait(3); await ask('saba', `פתרתי ${st.solved} משימות, ופתאום הופיע מפתח זהב! אולי הוא מתאים לשער הסגול?`, [['לשער!', 1]]);
   cine = null; key.visible = false; mode = 'play'; hud();
 }
 function showGate() {
-  gate.g.visible = st.step === 'done'; gate.open(st.gate === 2 ? 1 : 0); wand.visible = st.gate === 2; F.set(st.wood); wiz.g.visible = st.gate > 0;
+  gate.g.visible = st.step === 'done'; gate.open(st.gate === 2 ? 1 : 0); wand.visible = st.gate === 2; F.set(st.wood); P.set(st.gifts); wiz.g.visible = st.gate > 0;
   if (st.gate === 2) Object.assign(sage, { x: GUIDE.x, z: GUIDE.z, dir: 1 }); else Object.assign(sage, { x: GATE.x + 3.4, z: 2.6, dir: 1.2 });
 }
 async function openGate() {
@@ -114,13 +148,14 @@ async function openGate() {
   mode = 'cine'; const t0 = T; me.x = GATE.x + 4.6; me.z = -1.6; me.dir = -Math.PI / 2; sage.dir = -Math.PI / 2; sage.z = 1.8; sage.x = GATE.x + 4.4; wand.visible = true; sfx.magic();
   cine = () => { const u = smooth((T - t0) / 6); return [GATE.x + lerp(13, 9.5, u), lerp(4.2, 3.4, u), lerp(5, 1.5, u), GATE.x, 2.8, 0] };
   await wait(1.6); openAt = T; spark = { x: GATE.x + .6, y: 3, z: 0, t: T }; sfx.win(); await wait(5); st.gate = 2; showGate(); cine = null; goWood(true); hud();
-  await ask('wiz', 'זה היער. ליד האבן, הציפור והקוביות מחכות משימות של אותיות באנגלית. כל משימה מעירה עץ אחד.', [['בוא נעיר אותו!', 1]]);
+  await ask('wiz', 'זה היער. ליד האבן, הציפור והקוביות מחכות משימות של אותיות באנגלית. כל משימה מעירה שני עצים.', [['בוא נעיר אותו!', 1]]);
 }
 function goWood(on) { wood = on; walkTo = null; snap = true; keys.clear(); yaw = 0; pitch = .3; if (on) { me.x = BACK.x + 3.4; me.z = BACK.z + .4; me.dir = Math.PI / 2 } else { me.x = GATE.x + 3.4; me.z = 0; me.dir = Math.PI / 2 } light(); if (mode !== 'panel') mode = 'play' }
-async function wakeTree() {
-  const q = F.trees[st.wood - 1]; mode = 'cine'; busy = true; me.dir = Math.atan2(WOOD.x + q.x - me.x, q.z - me.z); wave(); sfx.magic(); F.wake(st.wood); spark = { x: WOOD.x + q.x, y: 3, z: q.z, t: T + .3 };
-  const dx = me.x - WOOD.x - q.x, dz = me.z - q.z, l = Math.hypot(dx, dz) || 1, last = st.wood === TREES; cine = () => [WOOD.x + q.x + dx / l * 9, 4.6, q.z + dz / l * 9, WOOD.x + q.x, 2.2, q.z]; light();
-  await wait(calm ? 1.2 : 2); if (last) { sfx.win(); const t0 = T; cine = () => { const a = calm ? .5 : .2 + smooth((T - t0) / 7) * .9; return [WOOD.x + Math.sin(a) * 19, 8, Math.cos(a) * 19, WOOD.x, 1.5, 0] }; await wait(7); await ask('wiz', 'כל היער ער! תראה מי יצא לשחק. עשית את זה, אות אחרי אות.', [['איזה יופי!', 1]]) }
+async function wakeTrees(from) { for (let n = from + 1; n <= st.wood; n++) await wakeTree(n) }
+async function wakeTree(n) {
+  const q = F.trees[n - 1]; mode = 'cine'; busy = true; me.dir = Math.atan2(WOOD.x + q.x - me.x, q.z - me.z); wave(); sfx.magic(); F.wake(n); spark = { x: WOOD.x + q.x, y: 3, z: q.z, t: T + .3 };
+  const dx = me.x - WOOD.x - q.x, dz = me.z - q.z, l = Math.hypot(dx, dz) || 1, last = n === TREES; cine = () => [WOOD.x + q.x + dx / l * 9, 4.6, q.z + dz / l * 9, WOOD.x + q.x, 2.2, q.z]; light();
+  await wait(calm ? 1.1 : 1.5); if (last) { sfx.win(); const t0 = T; cine = () => { const a = calm ? .5 : .2 + smooth((T - t0) / 7) * .9; return [WOOD.x + Math.sin(a) * 19, 8, Math.cos(a) * 19, WOOD.x, 1.5, 0] }; await wait(7); await ask('wiz', 'כל היער ער! תראה מי יצא לשחק. עשית את זה, אות אחרי אות.', [['איזה יופי!', 1]]) }
   cine = null; busy = false; mode = 'play'; snap = true; hud();
 }
 
@@ -155,7 +190,7 @@ async function finish() {
   mode = 'cine'; st.step = 'done'; hud(); $('goal').textContent = 'הבית הראשון של המושב!'; W.house.finish(); sfx.win(); partyAt = T + 2.2; const t0 = T;
   me.x = 1.6; me.z = .4; me.dir = .15; him.x = 3.6; him.z = .2; him.dir = -.1; manSolid[0] = him.x; manSolid[1] = him.z;
   cine = () => { const a = calm ? .35 : lerp(-.75, .55, smooth((T - t0) / 9)); return [Math.sin(a) * 13, 4.6, PLOT.z + 2 + Math.cos(a) * 13, .8, 2.1, PLOT.z + 2] };
-  await wait(9.2); await ask('saba', `יש לי בית! בניתי אותו לבד, ${BR1} אחרי ${BR1}. מעניין מה עוד נבנה במושב הזה...`, [['איזה יופי!', 1]]); cine = null; mode = 'play'; yaw = .3; showGate(); hud(); toast('ליד הבאר הופיע שער סגול. מה יש מאחוריו?'); await checkKey();
+  await wait(9.2); await ask('saba', `יש לי בית! בניתי אותו לבד, ${BR1} אחרי ${BR1}. מעניין מה עוד נבנה במושב הזה...`, [['איזה יופי!', 1]]); cine = null; mode = 'play'; yaw = .3; showGate(); hud(); toast('ליד הבאר הופיע שער סגול. מה יש מאחוריו?'); await perks();
 }
 
 // ---------- the shop and the room
@@ -177,7 +212,7 @@ async function shop() {
 let inside = false, moving = null, picked = null; const MAT = { x: ROOM.x, z: ROOM.d / 2 - .3 };
 function go(isIn) { inside = isIn; room.g.visible = isIn; walkTo = null; select(null); snap = true; keys.clear() }
 function enter() { go(true); me.x = ROOM.x; me.z = 1.2; me.dir = .3; sfx.pop(); if (!owned()) toast('הבית עוד ריק. בחנות של האיש יש רהיטים'); else if (owned() < 3) toast('אפשר לגרור רהיטים עם העכבר ולסדר את הבית') }
-function leave() { go(false); me.x = DOOR.x; me.z = DOOR.z + .3; me.dir = 0; yaw = 0; sfx.pop() }
+function leave() { go(false); me.x = DOOR.x; me.z = DOOR.z + .3; me.dir = 0; yaw = 0; sfx.pop(); setTimeout(perks, 300) }
 function keepInRoom() {
   me.x = clamp(me.x, ROOM.x - ROOM.w / 2 + .5, ROOM.x + ROOM.w / 2 - .5); me.z = clamp(me.z, -ROOM.d / 2 + .5, ROOM.d / 2 - .3);
   for (const k in st.items) if (!ITEMS[k].flat) { const p = st.items[k], [w, d] = foot(k, p.r), dx = me.x - ROOM.x - p.x, dz = me.z - p.z, ox = w / 2 + .3 - Math.abs(dx), oz = d / 2 + .3 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) me.x += Math.sign(dx || 1) * ox; else me.z += Math.sign(dz || 1) * oz } }
@@ -236,13 +271,14 @@ function options() {
   const d = (p, r) => Math.hypot(me.x - p.x, me.z - p.z) < r, o = [];
   if (inside) return Math.hypot(me.x - ROOM.x, me.z - ROOM.d / 2 + .3) < 1.3 ? [[MAT, 'לצאת החוצה', leave]] : [];
   if (wizHere() && st.gate === 2 && d(sage, 2.8)) o.push([sage, 'לדבר עם איש השרביט', () => { face(sage); sage.dir = Math.atan2(me.x - sage.x, me.z - sage.z); ask('wiz', st.wood < TREES ? 'תחפש מטבע מסתובב: ליד האבן, ליד הציפור או ליד הקוביות. אם אות מבלבלת אותך, הרמזים יעזרו.' : 'היער ער בזכותך. מאחורי שערים אחרים מחכים עוד עולמות...', [['תודה!', 0]]) }]);
-  if (wood) { if (d(BACK, 3.6)) o.push([BACK, 'לחזור למושב', () => { goWood(false); hud() }]); return spotsNear(o, LETTER_SPOTS, d) }
-  if (st.step === 'done' && d(GATE, 4.6)) o.push(st.gate === 2 ? [GATE, 'לעבור ליער', () => { goWood(true); hud() }] : st.gate ? [GATE, 'לפתוח את השער עם המפתח', openGate] : [GATE, `השער נעול. המפתח יגיע אחרי ${KEY_AT} משימות, או בשבירת שיא יומי`, null]);
+  if (wood) { if (d(BACK, 3.6)) o.push([BACK, 'לחזור למושב', () => { goWood(false); hud(); perks() }]); return spotsNear(o, LETTER_SPOTS, d) }
+  if (st.step === 'done' && d(GATE, 4.6)) o.push(st.gate === 2 ? [GATE, 'לעבור ליער', () => { goWood(true); hud() }] : st.gate ? [GATE, 'לפתוח את השער עם המפתח', openGate] : [GATE, `השער נעול. המפתח יגיע אחרי ${KEY_AT} משימות. פתרת ${st.solved}`, null]);
   if (st.step === 'done' && d(DOOR, 1.9)) o.push([DOOR, 'להיכנס הביתה', enter]);
   if (st.step === 'pile' && d(PILE, 2.4)) o.push([PILE, `לקחת את ה${BR}`, () => { st.held = FOUND_BRICKS; st.step = 'first'; sfx.pop(); gesture = T; hud() }]);
   if (st.held && d(PLOT, 5.4)) o.push([PLOT, `להניח ${BR1}`, place]);
   if (manHere() && d(him, 2.9)) o.push([him, 'לדבר עם האיש', () => { face(him); him.dir = Math.atan2(me.x - him.x, me.z - him.z); talkMan() }]);
-  return spotsNear(o, SPOTS, d);
+  for (const g of GIFTS) if (g.act && P.has(g.id) && d(g, g.use)) o.push([g, g.act, () => play(g.id)]);
+  const all = spotsNear(o, SPOTS, d); return all.length || !P.has('kid') || !d(P.pal, 2.6) ? all : [[P.pal, 'ללטף את הגדי', () => play('kid')]];
 }
 function spotsNear(o, SP, d) {
   for (const t in SP) if (d(SP[t], 3.7)) o.push([SP[t], free(t) ? SP[t].act : st.step === 'work' || st.step === 'done' ? 'כאן סיימת בינתיים. לך למקום אחר' : '', free(t) ? () => { face(SP[t]); task(t) } : null]);
@@ -271,7 +307,7 @@ view.addEventListener('pointerup', e => {
   if (moving) return drop();
   const click = drag && !drag.far; drag = null; if (!click || mode !== 'play') return; view.focus({ preventScroll: true });
   aim(e); if (inside) { select(null); const h = ray.intersectObject(room.floor)[0]; if (h) { const out = h.point.z > ROOM.d / 2 - .7 && Math.abs(h.point.x - ROOM.x) < 1; walkTo = { x: h.point.x, z: h.point.z, use: out ? MAT : null, t: T }; target.position.set(h.point.x, .07, h.point.z); if (out && near) act() } return }
-  const things = wood ? [...Object.entries(LETTER_SPOTS).map(([t, p]) => [F.spots[t], p]), [F.gate.g, BACK], [wiz.g, sage]] : [...(st.step === 'done' ? [[gate.g, GATE]] : []), ...Object.entries(SPOTS).map(([t, p]) => [W.spots[t], p]), [W.house.g, st.step === 'done' ? DOOR : PLOT], [W.pile, PILE], ...(manHere() ? [[man.g, him]] : [])];
+  const things = wood ? [...Object.entries(LETTER_SPOTS).map(([t, p]) => [F.spots[t], p]), [F.gate.g, BACK], [wiz.g, sage]] : [...(st.step === 'done' ? [[gate.g, GATE]] : []), ...Object.entries(SPOTS).map(([t, p]) => [W.spots[t], p]), [W.house.g, st.step === 'done' ? DOOR : PLOT], [W.pile, PILE], ...GIFTS.filter(g => g.act && P.has(g.id)).map(g => [P.g[g.id], g]), ...(manHere() ? [[man.g, him]] : [])];
   let best = null; for (const [o, p] of things) if (o.visible) { const h = ray.intersectObject(o, true).find(h => h.object.visible); if (h && (!best || h.distance < best.d)) best = { d: h.distance, p } }
   const g = ray.intersectObject(wood ? F.ground : W.ground)[0]; if (!best && g) for (const [o, p] of things) if (o.visible && p !== PLOT && Math.hypot(p.x - g.point.x, p.z - g.point.z) < 1.8) best = { d: g.distance, p };
   if (best && (!g || best.d < g.distance + 1)) walkTo = { x: best.p.x, z: best.p.z, use: best.p, t: T }; else if (g) walkTo = { x: g.point.x, z: g.point.z, t: T };
@@ -301,7 +337,7 @@ async function begin(isNew) {
   $('title').hidden = true; if (tired()) { $('hud').hidden = false; showWorld(); hud(); return sleep() }
   showWorld();
   if (isNew) { await film(); $('hud').hidden = false; $('goal').textContent = ''; mode = 'cine'; wakeAt = T; const t0 = T; cine = () => { const u = smooth((T - t0 - 1.6) / 3); return [lerp(2.6, 0, u), lerp(1.3, 3.8, u), lerp(9.8, 15, u), 0, lerp(.4, 1.5, u), lerp(7, 6.6, u)] }; await wait(4.8); wakeAt = -1; cine = null; await ask('saba', 'איפה אני? זה לא הבית שלי... אין כאן אף אחד. טוב, מתחילים לבנות!', [['קדימה', 1]]) }
-  $('hud').hidden = false; mode = 'play'; hud(); view.focus({ preventScroll: true }); if (st.day === today()) checkKey();
+  $('hud').hidden = false; mode = 'play'; hud(); view.focus({ preventScroll: true }); perks();
 }
 let wakeAt = -1;
 $('start').onclick = () => begin(!saved); $('fresh').onclick = () => { if (confirm('להתחיל מהתחלה? הבית והמטבעות יימחקו.')) begin(true) };
@@ -320,7 +356,7 @@ function step(dt) {
     const l = Math.hypot(mx, mz);
     if (l) {
       const sp = 5.6 * Math.min(1, l > .6 || f || s ? 1 : .6); me.dir = Math.atan2(mx, mz); const ox = me.x, oz = me.z; me.x += mx / l * sp * dt; me.z += mz / l * sp * dt;
-      if (inside) keepInRoom(); else for (const q of wood ? F.solids : solids) { if (q === manSolid && !manHere() || q === gateSolid && !gate.g.visible) continue; const dx = me.x - q[0], dz = me.z - q[1], d = Math.hypot(dx, dz) || .01, r = q[2] + .4; if (d < r) { me.x = q[0] + dx / d * r; me.z = q[1] + dz / d * r; if (walkTo && !walkTo.use || walkTo?.use && Math.hypot(me.x - ox, me.z - oz) < sp * dt * .5) { const side = (mx * dz - mz * dx) > 0 ? 1 : -1; me.x += -dz / d * -side * sp * dt * .9; me.z += dx / d * -side * sp * dt * .9 } } }
+      if (inside) keepInRoom(); else for (const q of wood ? F.solids : solids) { if (q === manSolid && !manHere() || q === gateSolid && !gate.g.visible || q[3] && !P.has(q[3])) continue; const dx = me.x - q[0], dz = me.z - q[1], d = Math.hypot(dx, dz) || .01, r = q[2] + .4; if (d < r) { me.x = q[0] + dx / d * r; me.z = q[1] + dz / d * r; if (walkTo && !walkTo.use || walkTo?.use && Math.hypot(me.x - ox, me.z - oz) < sp * dt * .5) { const side = (mx * dz - mz * dx) > 0 ? 1 : -1; me.x += -dz / d * -side * sp * dt * .9; me.z += dx / d * -side * sp * dt * .9 } } }
       const cx = wood ? WOOD.x : 0, lim = wood ? WOOD.r : R_WALK, r = Math.hypot(me.x - cx, me.z); if (r > lim && !inside) { me.x = cx + (me.x - cx) * lim / r; me.z *= lim / r }
       if (T > stepAt) { stepAt = T + .33; sfx.step() }
     }
@@ -328,17 +364,18 @@ function step(dt) {
   } else me.speed = lerp(me.speed, 0, clamp(dt * 12));
 
   near = mode === 'play' && !busy ? options()[0] || null : null; const pb = $('prompt'); pb.hidden = !near; if (near) { const s = near[2] ? `${near[1]} (רווח)` : near[1]; if (pb.textContent !== s) pb.textContent = s; pb.disabled = !near[2] }
-  F.tick(dt, T, id => wood && free(id)); if (openAt > 0 && st.gate !== 2) gate.open(smooth((T - openAt) / 2.5)); target.visible = !!walkTo; W.house.tick(dt, T); W.tick.forEach(f => f(T));
+  F.tick(dt, T, id => wood && free(id)); if (openAt > 0 && st.gate !== 2) gate.open(smooth((T - openAt) / 2.5)); target.visible = !!walkTo; { const k = P.tick(dt, T, me, wood, inside); if (k === 'kick') sfx.kick(); if (k === 'goal') { sfx.win(); toast('גול!'); spark = { x: 3, y: 2, z: 17, t: T } } } W.house.tick(dt, T); W.tick.forEach(f => f(T));
   for (const t in W.marks) { const m = W.marks[t]; m.visible = !wood && free(t); m.rotation.y = T * 2; m.position.y = 3.75 + Math.sin(T * 2.4) * .12 }
 
   // bodies glide, poses change 12 times a second like stop motion
-  const q = Math.floor(T * 12) / 12; bodyDir = turn(bodyDir, me.dir, clamp(dt * 11)); saba.g.position.set(me.x, 0, me.z); saba.g.rotation.set(0, bodyDir, 0); saba.b.rotation.x = 0; saba.b.position.z = 0;
+  const q = Math.floor(T * 12) / 12; bodyDir = turn(bodyDir, me.dir, clamp(dt * 11)); saba.g.position.set(me.x, lift ? lift() : 0, me.z); saba.g.rotation.set(0, bodyDir, 0); saba.b.rotation.x = 0; saba.b.position.z = 0;
   const reach = u => { const a = Math.sin(clamp(u / .7) * Math.PI); return { aR: -1.7 * a, aL: -1.4 * a, lean: .16 * a } };
   if (mode === 'sleep' || back === 'sleep' && mode === 'panel') lie(q);
   else if (wakeAt >= 0) { const u = smooth((q - wakeAt - 1.7) / 1.3), l = 1 - u; me.dir = .25; saba.pose({ blink: q - wakeAt < 1.2, lL: -.9 * Math.sin(u * Math.PI), lR: -.9 * Math.sin(u * Math.PI), aL: -1.2 * Math.sin(u * Math.PI), aR: -1.2 * Math.sin(u * Math.PI), hy: u === 1 ? Math.sin((q - wakeAt - 3) * 2.4) * .6 : 0, brow: u * .04, y: .36 * l }); saba.b.rotation.x = -Math.PI / 2 * l }
-  else if (partyAt > 0 && T > partyAt - 1 && mode === 'cine') { const a = Math.abs(Math.sin(q * 5)); const p = { aL: -2.7 + a * .3, aR: -2.7 + a * .3, oL: .4, oR: .4, y: a * .22, talk: 1, brow: .04 }; saba.pose(p); man.pose({ ...p, y: a * .1 }) }
+  else if (partyAt > 0 && T > partyAt - 1 && T < partyAt + 8 && mode === 'cine') { const a = Math.abs(Math.sin(q * 5)); const p = { aL: -2.7 + a * .3, aR: -2.7 + a * .3, oL: .4, oR: .4, y: a * .22, talk: 1, brow: .04 }; saba.pose(p); man.pose({ ...p, y: a * .1 }) }
+  else if (lift) saba.pose({ ...idlePose(q), aL: -2.5 + Math.sin(q * 7) * .3, aR: -2.5 - Math.sin(q * 7) * .3, oL: .4, oR: .4, talk: .8, brow: .04 });
   else saba.pose(me.speed > .1 ? walkPose(q, me.speed) : { ...idlePose(q), ...(q - gesture < .7 && gesture ? reach(q - gesture) : {}), ...(mode === 'panel' && !him.talk ? { talk: 0, aR: -.5, eR: -1.1 } : {}) });
-  if (man.g.visible && !(partyAt > 0 && T > partyAt - 1 && mode === 'cine')) { manDir = turn(manDir, him.dir, clamp(dt * 7)); man.pose(him.moving ? walkPose(q * .8, .8) : { ...idlePose(q + 5), ...(him.talk ? { talk: Math.abs(Math.sin(q * 8)), aR: -.7 - Math.sin(q * 3) * .25, eR: -.9 } : {}), aL: 0 }) }
+  if (man.g.visible && !(partyAt > 0 && T > partyAt - 1 && T < partyAt + 8 && mode === 'cine')) { manDir = turn(manDir, him.dir, clamp(dt * 7)); man.pose(him.moving ? walkPose(q * .8, .8) : { ...idlePose(q + 5), ...(him.talk ? { talk: Math.abs(Math.sin(q * 8)), aR: -.7 - Math.sin(q * 3) * .25, eR: -.9 } : {}), aL: 0 }) }
   if (wiz.g.visible) { wizDir = turn(wizDir, sage.dir, clamp(dt * 7)); wiz.g.position.set(sage.x, 0, sage.z); wiz.g.rotation.y = wizDir; const up = mode === 'cine' && st.gate === 1 && wand.visible; wiz.pose({ ...idlePose(q + 9), aR: -.9, eR: -.6, ...(sage.talk ? { talk: Math.abs(Math.sin(q * 8)), aL: -.5 - Math.sin(q * 3) * .25, eL: -.9 } : {}), ...(up ? { aR: -2 + Math.sin(q * 6) * .25, eR: -.2 } : {}) }); if (up) saba.pose({ aR: -1.9 + Math.sin(q * 6) * .25, eR: -.2, brow: .04, talk: .6 }) }
   man.g.position.set(him.x, 0, him.z); man.g.rotation.y = him.moving ? him.dir : manDir;
 
@@ -349,7 +386,7 @@ function step(dt) {
   // camera
   if (inside && !cine) { const k = Math.max(1, 1.45 / cam.aspect); camPos.set(ROOM.x, 5.4 * k, 11.2 * k); camAt.set(ROOM.x, 1, -.2) }
   else if (cine) { const c = cine(); camPos.set(c[0], c[1], c[2]); camAt.set(c[3], c[4], c[5]) }
-  else { v.set(me.x + Math.sin(yaw) * Math.cos(pitch) * dist, 1.5 + Math.sin(pitch) * dist, me.z + Math.cos(yaw) * Math.cos(pitch) * dist); const u = snap ? 1 : 1 - Math.exp(-dt * 7); camPos.lerp(v, u); camAt.lerp(v.set(me.x, 1.55, me.z), snap ? 1 : 1 - Math.exp(-dt * 10)); snap = false }
+  else { v.set(me.x + Math.sin(yaw) * Math.cos(pitch) * dist, 1.5 + Math.sin(pitch) * dist, me.z + Math.cos(yaw) * Math.cos(pitch) * dist); const u = snap ? 1 : 1 - Math.exp(-dt * 7); camPos.lerp(v, u); camAt.lerp(v.set(me.x, 1.55 + (me.up || 0) * .75, me.z), snap ? 1 : 1 - Math.exp(-dt * 10)); snap = false }
   if (wood) F.clear(camPos, camAt, cine && st.wood === TREES); cam.position.copy(camPos); cam.lookAt(camAt); W.sun.position.set(camAt.x - 10, 19, camAt.z + 13); W.sun.target.position.set(camAt.x, 0, camAt.z);
 }
 let last = 0; const frame = now => { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; step(dt); if ($('title').hidden && $('film').hidden || !drawn) { R.render(S, cam); drawn = true } }; let drawn = false;
@@ -357,4 +394,4 @@ R.setAnimationLoop(frame); if (!saved) $('film').querySelector('video').preload 
 $('start').disabled = false; label(); $('start').focus();
 
 // for checks on a local server only
-if (location.hostname === 'localhost') window.game = { get st() { return st }, me, him, get mode() { return mode }, get inside() { return inside }, get wood() { return wood }, F, sage, room, store, get near() { return near }, W, R, S, cam, step, saba, man, look: f => { cine = f } };
+if (location.hostname === 'localhost') window.game = { get st() { return st }, me, him, get mode() { return mode }, get inside() { return inside }, get wood() { return wood }, F, P, sage, room, set yaw(v) { yaw = v }, store, get near() { return near }, W, R, S, cam, step, saba, man, look: f => { cine = f } };

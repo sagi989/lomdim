@@ -1,4 +1,4 @@
-// The gate, and the sleeping forest behind it. Every letter task wakes one tree.
+// The gate, and the sleeping forest behind it. Every letter task wakes two trees.
 import * as THREE from 'three';
 import { Clay, clayMat, group, rnd, pick, clamp, lerp, smooth } from './clay.js';
 import { coin } from './world.js';
@@ -56,9 +56,8 @@ export function buildWood(S) {
   for (const id in LETTER_SPOTS) { const p = LETTER_SPOTS[id], m = coin(S); m.position.set(p.x, 3.8, p.z); F.marks[id] = m }
   F.gate = buildGate(g, -15, 3, Math.PI / 2); F.gate.open(1); solid(-15, 3, 1.9);
   // friends who come out as the forest wakes
-  const rabbit = c => { const q = group(g), k = new Clay(); k.ball(c, 0, .28, 0, .22, .23, .3).ball(c, 0, .5, .24, .17).ball(0xffffff, 0, .28, -.3, .1); for (const s of [1, -1]) k.rod(c, [s * .07, .6, .2], [s * .1, .95, .14], .055, .04).bead(0x1c1512, s * .1, .54, .37, .028).ball(c, s * .13, .07, .14, .08, .06, .14); k.bead(0xd98080, 0, .48, .41, .03).mesh(q); return q };
-  const deer = () => { const q = group(g), k = new Clay(), c = 0xb07a4a; k.ball(c, 0, 1.15, 0, .36, .38, .68).rod(c, [0, 1.35, .45], [0, 1.95, .72], .17, .13).ball(c, 0, 2.05, .85, .19, .19, .28).bead(0x2b2018, 0, 2.03, 1.12, .06).ball(0xf6ead2, 0, 1.25, -.68, .1, .14, .08); for (const s of [1, -1]) { for (const z of [.42, -.42]) k.rod(c, [s * .19, 1, z], [s * .19, .06, z], .09, .06); k.bead(0x1c1512, s * .16, 2.12, .95, .035).ball(c, s * .26, 2.17, .72, .14, .06, .05).rod(0xe3cfa4, [s * .1, 2.2, .75], [s * .32, 2.75, .62], .04).rod(0xe3cfa4, [s * .22, 2.5, .68], [s * .48, 2.62, .78], .035); for (let i = 0; i < 3; i++) k.bead(0xf6ead2, s * .3, 1.32, -.3 + i * .25, .05) } k.mesh(q); return q };
-  for (const [need, m, x, z, r] of [[6, rabbit(0xcfc3b2), 4, -2, 1.6], [12, rabbit(0xa98867), -6, 4, 1.4], [TREES, deer(), 4.5, 7, 1]]) { m.visible = false; F.animals.push({ need, m, x, z, r }) }
+  const deer = (young) => { const q = group(g), k = new Clay(), c = 0xb07a4a; k.ball(c, 0, 1.15, 0, .36, .38, .68).rod(c, [0, 1.35, .45], [0, 1.95, .72], .17, .13).ball(c, 0, 2.05, .85, .19, .19, .28).bead(0x2b2018, 0, 2.03, 1.12, .06).ball(0xf6ead2, 0, 1.25, -.68, .1, .14, .08); for (const s of [1, -1]) { for (const z of [.42, -.42]) k.rod(c, [s * .19, 1, z], [s * .19, .06, z], .09, .06); k.bead(0x1c1512, s * .16, 2.12, .95, .035).ball(c, s * .26, 2.17, .72, .14, .06, .05); if (!young) k.rod(0xe3cfa4, [s * .1, 2.2, .75], [s * .32, 2.75, .62], .04).rod(0xe3cfa4, [s * .22, 2.5, .68], [s * .48, 2.62, .78], .035); for (let i = 0; i < 3; i++) k.bead(0xf6ead2, s * .3, 1.32, -.3 + i * .25, .05) } k.mesh(q); if (young) q.scale.setScalar(young); return q };
+  for (const [need, m, x, z, r] of [[4, deer(.5), 4, -2, 1.6], [10, deer(.6), -6, 4, 1.4], [TREES, deer(), 4.5, 7, 1]]) { m.visible = false; F.animals.push({ need, m, x, z, r }) }
   // whatever stands between the camera and the player steps out of the way
   F.clear = (a, b, all) => { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz || 1; for (const t of [...F.trees, { x: -15, z: 3, q: F.gate.g }]) { const x = WOOD.x + t.x - a.x, z = t.z - a.z, u = clamp((x * dx + z * dz) / l); t.q.visible = all || u > .82 || Math.hypot(x - dx * u, z - dz * u) > 1.7 } };
   let n = 0; F.set = v => { n = v; F.trees.forEach((t, i) => t.u = i < n ? 1 : 0) }; F.wake = v => n = v;

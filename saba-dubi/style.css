@@ -46,3 +46,5 @@ form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}input{font:900 32px
 @media (max-width:700px){.shop{grid-template-columns:repeat(2,1fr)}}
 .letters{font-weight:900;font-size:84px;line-height:1.15;text-align:center;color:var(--deep);letter-spacing:.08em}.en{font-weight:900;letter-spacing:.06em}
 .pick{display:flex;gap:12px}.pick button{width:88px;height:88px;padding:0;font-weight:900;font-size:46px;background:#fff8e8}
+#next{background:var(--deep);color:#fff8e8}
+#next[hidden]{display:none}
